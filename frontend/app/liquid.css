@@ -1,0 +1,221 @@
+.liquid-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  isolation: isolate;
+  pointer-events: none;
+  background: var(--poster) center/100% 100% no-repeat;
+  transform-origin: 50% 70%;
+  transform: translate3d(0, calc(15% * var(--dive, 0)), 0)
+    scale(calc(1 + 0.33 * var(--dive, 0)));
+}
+.liquid-stage .optic-canvas,
+.optic-film {
+  z-index: 0;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.32s;
+}
+.optic-film {
+  object-fit: cover;
+  object-position: center 50%;
+}
+html.day .optic-film {
+  mask-image: linear-gradient(transparent 28%, #000 60%);
+}
+.landing .lens-hero:after {
+  background: linear-gradient(transparent 76%, #04101751 90%, #061118dd);
+}
+.landing .lens-try {
+  backdrop-filter: blur(26px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 #fff4,
+    inset 0 0 1.8rem #ffffff0d,
+    0 12px 34px #03151944;
+}
+html:not(.day) .landing .lens-try {
+  border-color: #c2fffa77;
+  background: linear-gradient(133deg, #6084878a, #06182099 60%, #2063635c);
+}
+html:not(.day) .landing .lens-cta :is(span, svg) {
+  background: linear-gradient(158deg, #dcfff9, #8aeadb 70%, #74ccbf);
+  box-shadow:
+    inset 0 1px 0 #fff9,
+    0 4px 28px #62f4db14;
+}
+html:not(.day) .landing .lens-cta:hover :is(span, svg) {
+  box-shadow:
+    inset 0 1px 0 white,
+    0 3px 24px #57ead64f;
+}
+.landing .av-tools {
+  position: relative;
+  box-shadow:
+    0 -20px 70px #01121438,
+    inset 0 1px 0 #b2fff847;
+  background: linear-gradient(170deg, #163338 0, #0b181d 16rem, #070a0f 52%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing[data-paused="false"] .liquid-stage {
+    animation: pages-enter 1.85s cubic-bezier(0.19, 0.86, 0.24, 1) both;
+  }
+  .landing[data-paused="false"] .lens-hero:before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      113deg,
+      transparent 23%,
+      #bafff32e 43%,
+      #e1fffa77 49%,
+      #8cfefc29 54%,
+      transparent 73%
+    );
+    mask-image: linear-gradient(transparent 30%, black 57%);
+    animation: pages-shine 2.35s 0.05s cubic-bezier(0.24, 0.7, 0.42, 1) both;
+  }
+  .landing[data-paused="false"] .lens-intro h1 span {
+    transform-origin: left bottom;
+    animation: line-turn 1.04s cubic-bezier(0.16, 0.93, 0.25, 1) both;
+  }
+  .landing[data-paused="false"] .lens-intro h1 span + span {
+    animation-delay: 0.115s;
+  }
+  .landing[data-paused="false"] .lens-ribbon > div {
+    animation-duration: 32s;
+  }
+  .landing[data-paused="false"] .lens-ribbon {
+    animation: strip-in 1s 0.35s both;
+  }
+  .landing[data-paused="false"] .av-tools > .story:first-child.arrived h2,
+  .landing[data-paused="false"] .end-av.arrived h2 {
+    animation: line-turn 0.88s var(--spring) both;
+  }
+  .landing[data-paused="false"] .tour-stage .tour-card > div {
+    animation: turn-tool 0.57s var(--spring) both;
+  }
+  .landing[data-paused="false"] .catalogue.arrived .shelf-art {
+    transform-origin: 50% 85%;
+    animation: unpack 1.05s var(--spring) backwards;
+  }
+  .landing[data-paused="false"]
+    .catalogue.arrived
+    .shelf:nth-child(2)
+    .shelf-art {
+    animation-delay: 0.12s;
+  }
+  .landing[data-paused="false"]
+    .catalogue.arrived
+    .shelf:nth-child(3)
+    .shelf-art {
+    animation-delay: 0.24s;
+  }
+  .landing[data-paused="false"] .lens-signature.arrived span {
+    animation: signature-roll 1.25s var(--spring) both;
+  }
+  @media (min-width: 960px) and (min-height: 600px) and (pointer: fine) {
+    .landing[data-paused="false"] #preview:not(:focus-within) {
+      transform: translate3d(0, calc(26vh * var(--recede, 0)), 0)
+        scale(calc(1 - 0.085 * var(--recede, 0)));
+      transform-origin: center bottom;
+    }
+    .landing[data-paused="false"] .av-tools {
+      margin-inline: calc(3vw * (1 - var(--rise, 1)));
+      border-top-left-radius: calc(var(--curve) + 36px * (1 - var(--rise, 1)));
+      border-top-right-radius: calc(var(--curve) + 36px * (1 - var(--rise, 1)));
+    }
+  }
+}
+@keyframes pages-enter {
+  from {
+    scale: 1.42;
+    translate: 0 10%;
+    filter: brightness(0.52);
+  }
+  to {
+    scale: 1;
+    translate: 0;
+    filter: none;
+  }
+}
+@keyframes pages-shine {
+  from {
+    opacity: 0;
+    transform: translateX(-108%);
+  }
+  36% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(108%);
+  }
+}
+@keyframes line-turn {
+  from {
+    opacity: 0.18;
+    transform: perspective(700px) translateY(56%) rotateX(-50deg);
+    clip-path: inset(0 0 77%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(-12%);
+  }
+}
+@keyframes strip-in {
+  from {
+    translate: 9% 28%;
+    opacity: 0;
+  }
+}
+@keyframes turn-tool {
+  from {
+    opacity: 0.12;
+    translate: 0 24px;
+    clip-path: inset(0 0 34%);
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+    clip-path: inset(-5%);
+  }
+}
+@keyframes unpack {
+  from {
+    opacity: 0;
+    translate: 0 24%;
+    rotate: -7deg;
+    scale: 0.8;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes signature-roll {
+  from {
+    transform: translate3d(-14%, 54%, 0) skewX(-10deg);
+    opacity: 0.1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (max-width: 680px) {
+  .liquid-stage .optic-film {
+    object-position: 50% 57%;
+    mask-image: linear-gradient(transparent 40%, black 56%);
+  }
+  .landing .lens-try {
+    bottom: 10%;
+  }
+}

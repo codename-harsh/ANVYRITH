@@ -100,19 +100,21 @@ export function Flight({
       <link
         rel="preload"
         as="image"
-        href="/lens-tall-dusk.webp"
+        href="/pages-tall-dusk.webp"
         media="(max-width: 680px)"
         fetchPriority="high"
       />
       <link
         rel="preload"
         as="image"
-        href="/lens-dusk.webp"
+        href="/pages-dusk.webp"
         media="(width > 680px)"
         fetchPriority="high"
       />
       <section className="lens-hero" aria-labelledby="lens-title">
-        <Optics />
+        <div className="liquid-stage" aria-hidden="true">
+          <Optics />
+        </div>
         <div className="lens-intro">
           <div className="headline">
             <small>PDF research &amp; study</small>

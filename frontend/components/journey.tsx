@@ -27,6 +27,9 @@ export function useJourney(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const root = ref.current;
     if (!root || !playing || gentle) return;
+    const hero = root.querySelector<HTMLElement>(".lens-hero")!;
+    const artwork = hero.querySelector<HTMLElement>(".liquid-stage")!;
+    const tools = root.querySelector<HTMLElement>(".av-tools")!;
     const fly = root.querySelector<HTMLElement>(".flying-page")!;
     const demo = root.querySelector<HTMLElement>("#preview")!;
     const lab = demo.querySelector<HTMLElement>(".lab-layout")!;
@@ -59,6 +62,11 @@ export function useJourney(ref: RefObject<HTMLDivElement | null>) {
       const from = start?.getBoundingClientRect();
       const bounds = tour.getBoundingClientRect();
       const box = lab.getBoundingClientRect();
+      const fold = ease(y / Math.max(1, hero.offsetHeight));
+      const rise = ease(
+        (innerHeight - tools.getBoundingClientRect().top) /
+          Math.max(1, innerHeight * 0.74),
+      );
       const a = btn?.getBoundingClientRect(),
         b = mark?.getClientRects()[1] ?? mark?.getClientRects()[0];
       if (y < 2 && !used && !location.hash) skip = false;
@@ -68,6 +76,9 @@ export function useJourney(ref: RefObject<HTMLDivElement | null>) {
         : 0;
       const active =
         wide && !skip && !used && from && end && t > 0.015 && t < 1;
+      artwork.style.setProperty("--dive", String(fold));
+      tools.style.setProperty("--rise", String(rise));
+      demo.style.setProperty("--recede", String(wide && !used ? rise : 0));
       fly.style.visibility = active ? "visible" : "hidden";
       if (active) {
         const lift = ease(t / 0.35),
@@ -120,6 +131,8 @@ export function useJourney(ref: RefObject<HTMLDivElement | null>) {
         !demo.querySelector(".quiz-body");
       line.style.opacity = connect ? String(ease((t - 0.75) / 0.22)) : "0";
       if (connect) {
+        // Coordinates are measured on the transformed demo as it recedes.
+        line.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
         const x = a.right - box.left + 8,
           y = a.top + a.height / 2 - box.top,
           X = b.left - box.left - 3,
@@ -203,6 +216,9 @@ export function useJourney(ref: RefObject<HTMLDivElement | null>) {
       ro.disconnect();
       update.disconnect();
       line.remove();
+      artwork.style.removeProperty("--dive");
+      tools.style.removeProperty("--rise");
+      demo.style.removeProperty("--recede");
       fly.style.visibility = "hidden";
       for (const el of root.querySelectorAll<HTMLElement>(
         ".lens-try,.lab-reader article",

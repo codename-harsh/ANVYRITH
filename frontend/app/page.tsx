@@ -26,6 +26,7 @@ import "./landing.css";
 import "./sample.css";
 import "./flight.css";
 import "./voyage.css";
+import "./liquid.css";
 import { useStartPDF } from "@/components/start-pdf";
 import { useJourney, PassageFlight } from "@/components/journey";
 
@@ -456,7 +457,7 @@ export default function Home() {
         }),
       { rootMargin: "0px 0px -4%" },
     );
-    root.querySelectorAll(".story").forEach((el) => io.observe(el));
+    root.querySelectorAll(".story,.lens-signature").forEach((el) => io.observe(el));
     root.addEventListener("pointermove", move);
 
     return () => {

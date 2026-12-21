@@ -12,6 +12,7 @@ import { Pause, Play } from "lucide-react";
 const Motion = createContext({
   playing: true,
   gentle: false,
+  explicitlyPlaying: false,
   toggle: () => {},
 });
 export const useMotion = () => useContext(Motion);
@@ -19,13 +20,15 @@ export const useMotion = () => useContext(Motion);
 export function MotionProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(true);
   const [gentle, setGentle] = useState(false);
+  const [explicitlyPlaying, optIn] = useState(false);
   const [allowTrail, setAllowTrail] = useState(false);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
-    // OS preferences adjust the intensity. Allow an explicit opt-in to pointer feedback without enabling WebGL.
+    // Honor reduced motion on load. Play can enable the artwork for this visit.
     const change = () => {
       setGentle(query.matches);
       setAllowTrail(false);
+      optIn(false);
     };
     change();
     try {
@@ -39,6 +42,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }, []);
   function toggle() {
     const next = !playing || (gentle && !allowTrail);
+    optIn(next && gentle);
     setAllowTrail(next);
     setPlaying(next);
     try {
@@ -52,7 +56,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }
   return (
     <Motion.Provider
-      value={{ playing: playing && (!gentle || allowTrail), gentle, toggle }}
+      value={{
+        playing: playing && (!gentle || allowTrail),
+        gentle,
+        explicitlyPlaying,
+        toggle,
+      }}
     >
       {children}
     </Motion.Provider>

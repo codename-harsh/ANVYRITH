@@ -122,12 +122,12 @@ html:not(.day) .showcase .mast .logo svg {
   isolation: isolate;
   overflow: hidden;
   border-radius: var(--curve);
-  background: #e2edec url("/lens.webp") center / 100% 100% no-repeat;
+  --poster:url("/pages.webp");background:#e2edec;
   color: var(--fg);
 }
 html:not(.day) .lens-hero {
   background-color: #10232c;
-  background-image: url(/lens-dusk.webp);
+  --poster:url(/pages-dusk.webp);
   box-shadow: inset 0 0 0 1px #c5fcff10;
 }
 .optic-canvas {
@@ -586,10 +586,10 @@ html:not(.day) .lens-try a svg {
   }
   .lens-hero {
     height: max(710px, 94svh);
-    background-image: url(/lens-tall.webp);
+    --poster:url(/pages-tall.webp);
   }
   html:not(.day) .lens-hero {
-    background-image: url(/lens-tall-dusk.webp);
+    --poster:url(/pages-tall-dusk.webp);
   }
   .lens-intro {
     inset: 12% 20px auto;

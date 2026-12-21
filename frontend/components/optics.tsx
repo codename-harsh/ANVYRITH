@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { liquidPages } from "./liquid-pages";
 import { useMotion } from "./motion";
 
 // Twisted sheets of illuminated glass. Each strip has two independently
@@ -67,15 +68,57 @@ void main(){
 
 export function Optics({ section = 0 }: { section?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { playing, gentle } = useMotion();
+  const fallback = useRef<HTMLVideoElement>(null);
+  const { playing, gentle, explicitlyPlaying } = useMotion();
   useEffect(() => {
     const el = canvas.current!;
     if (
       !playing ||
-      gentle ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
+      (!explicitlyPlaying &&
+        (gentle || matchMedia("(prefers-reduced-motion: reduce)").matches))
     )
       return;
+    const video = fallback.current;
+    let fallbackCleanup: (() => void) | undefined;
+    function startFilm() {
+      if (
+        !video ||
+        fallbackCleanup ||
+        (navigator as Navigator & { connection?: { saveData?: boolean } })
+          .connection?.saveData
+      )
+        return;
+      const film = video;
+      let onscreen = false;
+      const resume = () => {
+        if (document.hidden || !onscreen) film.pause();
+        else void film.play().catch(() => {});
+      };
+      const ready = () => {
+        film.style.opacity = "1";
+      };
+      film.muted = true;
+      film.addEventListener("playing", ready);
+      film.src = "/liquid-pages.mp4";
+      const io = new IntersectionObserver(([entry]) => {
+        onscreen = entry.isIntersecting;
+        resume();
+      });
+      io.observe(film);
+      document.addEventListener("visibilitychange", resume);
+      fallbackCleanup = () => {
+        io.disconnect();
+        film.pause();
+        film.style.opacity = "0";
+        film.removeEventListener("playing", ready);
+        document.removeEventListener("visibilitychange", resume);
+      };
+    }
+    function setup() {
+      const release = start();
+      if (!release) startFilm();
+      return release;
+    }
     function start() {
       const gl = el.getContext("webgl", {
         alpha: false,
@@ -91,7 +134,7 @@ export function Optics({ section = 0 }: { section?: number }) {
           gl.VERTEX_SHADER,
           "attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}",
         ],
-        [gl.FRAGMENT_SHADER, optics],
+        [gl.FRAGMENT_SHADER, section ? optics : liquidPages],
       ] as const) {
         const s = gl.createShader(kind);
         if (!s) {
@@ -124,6 +167,7 @@ export function Optics({ section = 0 }: { section?: number }) {
         time = loc("time"),
         cursor = loc("cursor"),
         progress = loc("scroll");
+      const tap = loc("touch");
       let x = 0,
         y = 0,
         sx = 0,
@@ -149,15 +193,25 @@ export function Optics({ section = 0 }: { section?: number }) {
         const ratio = Math.min(
           devicePixelRatio,
           1.65,
-          Math.sqrt(2200000 / (w * h)),
+          Math.sqrt((section ? 1500000 : 1230000) / (w * h)),
         );
         el.width = Math.round(w * ratio);
         el.height = Math.round(h * ratio);
         gl.viewport(0, 0, el.width, el.height);
         gl.uniform2f(size, el.width, el.height);
       };
+      const press = (event: PointerEvent) => {
+        if (!tap || !visible || event.button !== 0) return;
+        const rect = el.getBoundingClientRect();
+        const px = (event.clientX - rect.left) / rect.width,
+          py = (event.clientY - rect.top) / rect.height;
+        if (px >= 0 && px <= 1 && py >= 0 && py <= 1)
+          gl.uniform3f(tap, px, py, Math.max(0.01, t));
+      };
+      const interval =
+        section || matchMedia("(pointer:coarse)").matches ? 32 : 16;
       const paint = (now: number) => {
-        if (now - last >= 32) {
+        if (now - last >= interval) {
           t += Math.min(60, now - last) / 1000;
           last = now;
           sx += (x - sx) * 0.072;
@@ -174,7 +228,10 @@ export function Optics({ section = 0 }: { section?: number }) {
         cancelAnimationFrame(id);
         if (visible && !document.hidden && !gl.isContextLost())
           id = requestAnimationFrame(paint);
-        if (gl.isContextLost()) el.style.opacity = "0";
+        if (gl.isContextLost()) {
+          el.style.opacity = "0";
+          startFilm();
+        }
       };
       const observe = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
@@ -192,6 +249,7 @@ export function Optics({ section = 0 }: { section?: number }) {
       observe.observe(el);
       document.addEventListener("visibilitychange", resume);
       window.addEventListener("pointermove", move);
+      if (tap) window.addEventListener("pointerdown", press, { passive: true });
       el.addEventListener("webglcontextlost", resume);
       return () => {
         cancelAnimationFrame(id);
@@ -200,6 +258,7 @@ export function Optics({ section = 0 }: { section?: number }) {
         ro.disconnect();
         observe.disconnect();
         window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerdown", press);
         document.removeEventListener("visibilitychange", resume);
         el.removeEventListener("webglcontextlost", resume);
         gl.deleteBuffer(buffer);
@@ -213,17 +272,33 @@ export function Optics({ section = 0 }: { section?: number }) {
       if (typeof window.requestIdleCallback === "function") {
         idle = window.requestIdleCallback(
           () => {
-            dispose = start();
+            dispose = setup();
           },
           { timeout: 450 },
         );
-      } else dispose = start();
+      } else dispose = setup();
     });
     return () => {
       cancelAnimationFrame(frame);
       if (idle !== undefined) window.cancelIdleCallback(idle);
       dispose?.();
+      fallbackCleanup?.();
     };
-  }, [playing, gentle, section]);
-  return <canvas ref={canvas} aria-hidden className="optic-canvas" />;
+  }, [playing, gentle, section, explicitlyPlaying]);
+  return (
+    <>
+      {!section && (
+        <video
+          aria-hidden="true"
+          className="optic-film"
+          muted
+          loop
+          playsInline
+          preload="none"
+          ref={fallback}
+        />
+      )}
+      <canvas ref={canvas} aria-hidden className="optic-canvas" />
+    </>
+  );
 }
