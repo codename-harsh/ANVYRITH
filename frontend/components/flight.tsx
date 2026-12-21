@@ -130,7 +130,9 @@ export function Flight() {
           </aside>
         )}
         <div className="lens-bottom">
-          <span>ANVYRITH &nbsp; / &nbsp; Research Studio</span>
+          <a className="hero-credit" href="#creator">
+            Built by Harsh <ArrowDown size={13} />
+          </a>
           <a href="#preview">
             <ArrowDown size={14} /> Scroll to explore
           </a>

@@ -5,11 +5,26 @@
   --muted: #505c5b;
   --line: #1925252e;
   --layer: #f6f8f8;
+  --action: #090a0e;
+  --action-ink: white;
+  --action-hover: #075751;
   --pad: clamp(24px, 4.25vw, 130px);
   --rim: clamp(6px, 0.85vw, 20px);
   --curve: clamp(19px, 2vw, 42px);
   color-scheme: light;
   font-family: "Geist Variable", sans-serif;
+}
+html:not(.day) .scene.showcase {
+  --base: #0c1217;
+  --fg: #f1faf9;
+  --muted: #b3c8c9;
+  --lav: #9de6dd;
+  --line: #cbffff2b;
+  --layer: #142126;
+  --action: #a1efe2;
+  --action-ink: #0a2223;
+  --action-hover: #c2fff6;
+  color-scheme: dark;
 }
 .showcase .mast {
   z-index: 9;
@@ -19,18 +34,22 @@
   grid-template-columns: 1fr auto 1fr;
 }
 .showcase .mast .logo {
-  color: #0a1414;
+  color: var(--fg);
   gap: 8px;
   font-size: 15px;
   letter-spacing: 0.015em;
   font-weight: 720;
 }
 .showcase .mast .logo svg {
-  color: #0a2021;
+  color: var(--fg);
   --fold-light: #4b8886;
   --fold-shadow: #153436;
   width: 35px;
   height: 35px;
+}
+html:not(.day) .showcase .mast .logo svg {
+  --fold-light: #8fe8dc;
+  --fold-shadow: #34837e;
 }
 .showcase .mast > nav {
   margin: 0;
@@ -70,7 +89,7 @@
   gap: 16px;
 }
 .showcase .mast .chip {
-  color: #0c1515;
+  color: var(--fg);
   min-height: 38px;
   white-space: nowrap;
 }
@@ -104,7 +123,12 @@
   overflow: hidden;
   border-radius: var(--curve);
   background: #e2edec url("/lens.webp") center / 100% 100% no-repeat;
-  color: #080c10;
+  color: var(--fg);
+}
+html:not(.day) .lens-hero {
+  background-color: #10232c;
+  background-image: url(/lens-dusk.webp);
+  box-shadow: inset 0 0 0 1px #c5fcff10;
 }
 .optic-canvas {
   position: absolute;
@@ -158,7 +182,7 @@
   letter-spacing: -0.024em;
   line-height: 1.42;
   text-wrap: pretty;
-  color: #1a2929;
+  color: color-mix(in srgb, var(--fg) 67%, var(--muted));
 }
 .lens-cta,
 .showcase .end-av .magnet {
@@ -169,12 +193,12 @@
   letter-spacing: -0.015em;
   font-weight: 520;
   text-transform: none;
-  color: white;
+  color: var(--action-ink);
   --btn: clamp(46px, 3.62vw, 80px);
 }
 .lens-cta span,
 .lens-cta svg {
-  background: #090a0e;
+  background: var(--action);
   height: var(--btn);
   display: grid;
   place-items: center;
@@ -193,7 +217,22 @@
   transform: translateX(7px) rotate(45deg);
 }
 .lens-cta:hover :is(span, svg) {
-  background: #075751;
+  background: var(--action-hover);
+}
+html:not(.day) .lens-try {
+  background: linear-gradient(128deg, #294a51b8, #0a202aab);
+  border-color: #a0fff657;
+}
+html:not(.day) .lens-try a {
+  color: var(--fg);
+  background: #0a1f26e6;
+}
+html:not(.day) .lens-try a small {
+  color: var(--muted);
+}
+html:not(.day) .lens-try a svg {
+  background: var(--action);
+  color: var(--action-ink);
 }
 .lens-try {
   position: absolute;
@@ -280,7 +319,18 @@
   gap: 8px;
   min-height: 38px;
 }
-.lens-bottom a svg {
+.lens-bottom .hero-credit {
+  justify-self: start;
+  text-shadow: 0 1px 6px #00151e;
+}
+.lens-bottom .hero-credit svg {
+  transform: rotate(-45deg);
+  transition: translate 0.22s;
+}
+.lens-bottom .hero-credit:is(:hover, :focus-visible) svg {
+  translate: 2px 2px;
+}
+.lens-bottom a[href="#preview"] svg {
   animation: drift 2.2s ease-in-out infinite;
 }
 .lens-bottom button {
@@ -315,18 +365,18 @@
   font-weight: 550;
   letter-spacing: -0.05em;
   font-size: clamp(18px, 1.8vw, 46px);
-  border: 1px solid #cfd6d6;
+  border: 1px solid var(--line);
   border-radius: 7em;
   padding: 1.05em 1.8em;
   margin-right: 0.25em;
-  color: #50575a;
+  color: var(--muted);
   transition:
     color 0.3s,
     background 0.3s;
 }
 .lens-ribbon a:hover {
-  color: white;
-  background: #101617;
+  color: var(--base);
+  background: var(--fg);
 }
 .lens-ribbon svg {
   width: 1.22em;
@@ -376,7 +426,7 @@
 }
 .landing .lab-layout {
   box-shadow: none;
-  background: #f4f7f7;
+  background: var(--layer);
   border-radius: var(--curve);
   border: 0;
 }
@@ -393,7 +443,7 @@
   text-shadow: 0 1px 4px #000;
 }
 .landing .lab-chat input {
-  color: #101718;
+  color: var(--fg);
 }
 .landing .av-tools,
 .lens-signature,
@@ -449,8 +499,8 @@
   align-items: center;
 }
 .showcase .end-av .magnet {
-  color: white;
-  background: #090a0e;
+  color: var(--action-ink);
+  background: var(--action);
   border-radius: 80px;
   padding: 16px 26px;
   gap: 30px;
@@ -538,6 +588,9 @@
     height: max(710px, 94svh);
     background-image: url(/lens-tall.webp);
   }
+  html:not(.day) .lens-hero {
+    background-image: url(/lens-tall-dusk.webp);
+  }
   .lens-intro {
     inset: 12% 20px auto;
     display: block;
@@ -566,12 +619,23 @@
     font-size: 13px;
   }
   .lens-bottom {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr auto auto;
+    gap: 14px;
     bottom: 2%;
   }
-  .lens-bottom > span {
+  .lens-bottom a {
+    gap: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .lens-bottom {
+    grid-template-columns: 1fr auto;
+  }
+  .lens-bottom a[href="#preview"] {
     display: none;
   }
+}
+@media (max-width: 680px) {
   .lens-ribbon a {
     padding: 0.85em 1.4em;
     font-size: 17px;

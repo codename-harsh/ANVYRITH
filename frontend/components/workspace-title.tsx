@@ -25,7 +25,12 @@ export function WorkspaceTitle({
       <div
         className="workspace-lens"
         aria-hidden="true"
-        style={{ backgroundImage: "url(/optic-" + Number(index) + ".webp)" }}
+        style={
+          {
+            "--poster": "url(/optic-" + Number(index) + ".webp)",
+            "--poster-dusk": "url(/optic-" + Number(index) + "-dusk.webp)",
+          } as React.CSSProperties
+        }
       >
         <Optics section={Number(index)} />
       </div>

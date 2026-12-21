@@ -58,6 +58,8 @@
 .workspace .mast .logo svg {
   width: 35px;
   height: 35px;
+  --fold-light: #8fe8dc;
+  --fold-shadow: #34837e;
 }
 .day .workspace .mast .logo svg {
   color: #0a2021;
@@ -141,6 +143,7 @@
   width: calc(100cqw - 2 * var(--rim));
   max-width: none;
   background-color: #e2edec;
+  background-image: var(--poster);
   background-size: 100% 100%;
   border-radius: var(--curve);
   overflow: hidden;
@@ -152,16 +155,9 @@
   display: block;
   transition: opacity 0.45s;
 }
-html:not(.day) .workspace-lens {
-  filter: brightness(0.8) saturate(0.8);
-}
-html:not(.day) .workspace-lens::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(#0b171b 0%, #0b171bbd 20%, transparent 58%),
-    linear-gradient(96deg, #0b171b 15%, #0b171bef 42%, #0b171b00 78%);
+html:not(.day) .workspace .workspace-lens {
+  background-color: #10232c;
+  background-image: var(--poster-dusk);
 }
 .workspace .workspace-title > div:last-child {
   max-width: 55%;
@@ -298,6 +294,61 @@ html:not(.day) .workspace-lens::after {
 .scene.workspace footer,
 .scene.workspace footer a[href="/privacy"] {
   color: var(--muted);
+}
+.scene #creator {
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 13px;
+  font-weight: 450;
+}
+.scene #creator a {
+  min-height: 44px;
+  gap: 7px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.scene #creator .byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 clamp(20px, 2.6vw, 56px);
+  margin-right: auto;
+}
+.scene .byline p {
+  font-size: 15px;
+  font-weight: 450;
+  color: var(--fg);
+  margin: 0;
+}
+.scene .byline strong,
+.scene .byline svg,
+.scene #creator a:is(:hover, :focus-visible) {
+  color: var(--lav);
+}
+.scene #creator a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 720px) {
+  .scene #creator {
+    gap: 0 16px;
+  }
+  .scene #creator .byline {
+    width: 100%;
+    gap: 0 16px;
+  }
+  .scene .byline p {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 374px) {
+  .scene .byline a {
+    width: 100%;
+  }
 }
 .scene.workspace .studio .primary:disabled,
 .scene.workspace .index-controls .primary:disabled {
@@ -452,8 +503,8 @@ dialog[aria-label="Workspace & AI"] .primary {
   }
   html:not(.day) .workspace-lens::after {
     background:
-      linear-gradient(#0b171b 20%, transparent 50%),
-      linear-gradient(90deg, #0b171b 12%, #0b171bf5 45%, #0b171b30 78%);
+      linear-gradient(#0b171b 10%, transparent 43%),
+      linear-gradient(90deg, #0b171b 12%, #0b171ba8 44%, transparent 68%);
   }
 }
 @media (max-width: 360px) {

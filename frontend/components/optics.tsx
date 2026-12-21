@@ -9,6 +9,7 @@ uniform vec2 size;
 uniform float time;
 uniform vec2 cursor;
 uniform float scroll;
+uniform float night;
 float sq(float x){return x*x;}
 float glow(float x,float width){return exp(-sq(x/width));}
 float line(float x,float width,float feather){return 1.-smoothstep(width,width+feather,abs(x));}
@@ -36,7 +37,7 @@ vec3 collection(vec2 uv,float aspect,float t,vec3 fog){
  vec2 v=turn*p;
  float radius=length(p);
  float u=length(vec2(p.x,p.y*1.95))+.12*p.x+.022*sin(t+p.y*5.);
- vec3 bg=mix(fog,vec3(.12,.32,.34)+vec3(.6,.72,.69)*(.49+.48*sin(10.*u)),smoothstep(.44,1.1,uv.y)*smoothstep(.33,.9,uv.x));
+ vec3 bg=mix(fog,vec3(.12,.32,.34)+vec3(.6,.72,.69)*(.49+.48*sin(10.*u)),smoothstep(.44,1.1,uv.y)*smoothstep(.33,.9,uv.x)*(1.-.68*night));
  bg+=.17*glow(u-1.34,.08)*smoothstep(.46,.9,uv.y);
  float sdf=radius-1.;
  vec3 n=vec3(p,sqrt(max(.0001,1.-radius*radius)));
@@ -91,6 +92,9 @@ void main(){
   float top=mix(.50,.39,smoothstep(.75,1.38,aspect))-.045*scroll;
   vec2 p=(uv-vec2(.502+.023*cursor.x,top+R+.009*cursor.y))*vec2(aspect,1.)/R;
   vec3 fog=mix(vec3(.867,.924,.921),vec3(.96,.964,.947),smoothstep(0.,.41,uv.y));
+  vec2 offset=vec2((uv.x-.54)*aspect,uv.y-.57);
+  vec3 twilight=vec3(.042,.076,.102)+vec3(.045,.166,.168)*exp(-3.4*dot(offset,offset));
+  fog=mix(fog,twilight,night);
   if(section>.5){gl_FragColor=vec4(collection(uv,aspect,t,fog),1.);return;}
   vec3 c=fog;
   if(uv.y>top-.09){
@@ -103,6 +107,7 @@ void main(){
     sea*=.52+.37*cos(12.*r-1.);
     sea+=vec3(.9,.97,1.)*(glow(r-1.485,.046)+.61*glow(r-1.62,.135)+.47*glow(r-1.24,.055));
     sea+=vec3(.41,.82,.76)*glow(r-1.08,.045);
+    sea*=mix(vec3(1.),vec3(.42,.65,.66),night);
     c=mix(fog,sea, factor);
     if(dist<1.002){
       vec3 n=vec3(p,sqrt(max(.0,1.-dot(p,p))));
@@ -206,6 +211,15 @@ export function Optics({ section = 0 }: { section?: number }) {
       id = 0,
       visible = false;
     gl.uniform1f(loc("section"), section);
+    const night = loc("night");
+    const setLighting = () =>
+      gl.uniform1f(
+        night,
+        document.documentElement.classList.contains("day") ? 0 : 1,
+      );
+    setLighting();
+    const theme = new MutationObserver(setLighting);
+    theme.observe(document.documentElement, { attributeFilter: ["class"] });
     const resize = () => {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -260,6 +274,7 @@ export function Optics({ section = 0 }: { section?: number }) {
     return () => {
       cancelAnimationFrame(id);
       el.style.opacity = "0";
+      theme.disconnect();
       ro.disconnect();
       observe.disconnect();
       window.removeEventListener("pointermove", move);

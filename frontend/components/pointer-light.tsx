@@ -1,22 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useMotion } from "./motion";
 
 type Point = { x: number; y: number; at: number };
 
 // One sample per rendered frame keeps the trail the same length on high-polling mice.
 export function PointerLight() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { gentle } = useMotion();
   useEffect(() => {
     const el = ref.current!;
     const ctx = el.getContext("2d");
     if (!ctx) return;
     const points: Point[] = [];
     const ripples: (Point & { dark: boolean })[] = [];
-    const pulseLife = gentle ? 240 : 620;
-    const life = gentle ? 400 : 540;
+    const pulseLife = 620;
+    const life = 540;
     let frame = 0;
     let latest: Point | undefined;
     let overLink = false;
@@ -44,8 +42,8 @@ export function PointerLight() {
       for (const ring of ripples) {
         const progress = Math.max(0, (now - ring.at) / pulseLife);
         const fade = (1 - progress) ** 1.5;
-        const radius = 5 + (gentle ? 8 : 43) * (1 - (1 - progress) ** 3);
-        ctx.strokeStyle = ring.dark ? "#007341" : "#43ff9b";
+        const radius = 5 + 43 * (1 - (1 - progress) ** 3);
+        ctx.strokeStyle = ring.dark ? "#00645e" : "#54ffdb";
         for (const [width, opacity] of [
           [8, 0.12],
           [1.6, 0.95],
@@ -56,10 +54,10 @@ export function PointerLight() {
           ctx.arc(ring.x, ring.y, radius, 0, 2 * Math.PI);
           ctx.stroke();
         }
-        if (!gentle && progress > 0.12) {
+        if (progress > 0.12) {
           ctx.lineWidth = 1;
           ctx.globalAlpha = 0.6 * fade;
-          ctx.strokeStyle = ring.dark ? "#005830" : "#eafff3";
+          ctx.strokeStyle = ring.dark ? "#00534e" : "#eafff9";
           ctx.beginPath();
           ctx.arc(ring.x, ring.y, radius * progress, 0, 2 * Math.PI);
           ctx.stroke();
@@ -71,9 +69,14 @@ export function PointerLight() {
       const age = Math.max(0, now - head.at);
       if (age < life && points.at(-1) !== head) points.push(head);
       while (points.length && now - points[0].at > life) points.shift();
-      const alpha = Math.max(0.42, 1 - age / life);
-      const glow = darkInk ? "#00934e" : "#22ff84";
-      const ink = darkInk ? "#004525" : "#f4fff9";
+      if (age >= life) {
+        latest = undefined;
+        points.length = 0;
+        return;
+      }
+      const alpha = Math.min(1, (1 - age / life) * 2);
+      const glow = darkInk ? "#008e80" : "#31ffce";
+      const ink = darkInk ? "#00453c" : "#f4fffd";
       ctx.lineCap = "round";
       // Join adjacent midpoints so a change of direction leaves a smooth curve.
       const segments = [];
@@ -87,7 +90,7 @@ export function PointerLight() {
         curve.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2);
         segments.push({ curve, weight: Math.min(1, 1 - (now - b.at) / life) });
       }
-      // Soft edge, emerald body and a fine contrasting filament.
+      // Soft edge, mint body and a fine contrasting filament.
       for (const [width, opacity] of [
         [15, 0.075],
         [7, 0.23],
@@ -129,12 +132,14 @@ export function PointerLight() {
     const quiet = (e: PointerEvent) =>
       !(e.target instanceof Element) ||
       !!e.target.closest(
-        "input,textarea,[contenteditable],.reader,.editor-av,article p,dialog,.studio-grid",
+        "input,textarea,select,[contenteditable],.reader,.editor-av,article p,dialog,.studio-grid,.lab-reader",
       );
     const onLight = (e: PointerEvent) =>
-      document.documentElement.classList.contains("day") &&
       e.target instanceof Element &&
-      !e.target.closest(".hero-av,.showcase .mast");
+      !e.target.closest(
+        ".av-tools,.lens-try,.lens-bottom,.lens-signature,.showcase footer",
+      ) &&
+      document.documentElement.classList.contains("day");
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       if (quiet(e) || !(e.target instanceof Element)) {
@@ -179,6 +184,7 @@ export function PointerLight() {
     });
     document.documentElement.addEventListener("pointerleave", leave);
     window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
     resize();
     return () => {
       reset();
@@ -187,7 +193,8 @@ export function PointerLight() {
       window.removeEventListener("pointerdown", press, true);
       document.documentElement.removeEventListener("pointerleave", leave);
       window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
     };
-  }, [gentle]);
+  }, []);
   return <canvas aria-hidden className="pointer-light" ref={ref} />;
 }

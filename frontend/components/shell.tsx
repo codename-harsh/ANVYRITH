@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
-import { Menu, X, ArrowUpRight } from "lucide-react";
+import { Menu, X, ArrowUpRight, Instagram, Linkedin } from "lucide-react";
+import { PointerLight } from "./pointer-light";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -47,7 +48,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 function Content({ children }: { children: React.ReactNode }) {
-  const { playing } = useMotion();
+  const { playing, gentle } = useMotion();
   const path = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const { profile, ai, settings, busy, error, refresh } = useWorkspace();
@@ -64,6 +65,7 @@ function Content({ children }: { children: React.ReactNode }) {
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
+      {playing && !gentle && <PointerLight />}
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
           <Mark />
@@ -131,7 +133,7 @@ function Content({ children }: { children: React.ReactNode }) {
                   <div className="menu-top">
                     <span className="flex items-center gap-2">
                       <ThemeToggle />
-                      Workspace theme
+                      Site theme
                     </span>
                     <button
                       onClick={() => menu.current?.close()}
@@ -183,10 +185,28 @@ function Content({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <main key={path}>{children}</main>
-      <footer>
-        <span>
-          RESEARCH <i /> STUDIO
-        </span>
+      <footer id="creator" tabIndex={-1}>
+        <div className="byline">
+          <p>
+            Built by <strong>Harsh</strong>
+          </p>
+          <a
+            href="https://www.instagram.com/codenameharsh/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Harsh on Instagram, @codenameharsh"
+          >
+            <Instagram size={17} aria-hidden /> @codenameharsh
+          </a>
+          <a
+            href="https://www.linkedin.com/in/codenameharsh07/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Harsh on LinkedIn, codenameharsh07"
+          >
+            <Linkedin size={17} aria-hidden /> codenameharsh07
+          </a>
+        </div>
         <Link href="/privacy">Privacy policy</Link>
         {ai && (
           <Link href="/eval">

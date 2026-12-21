@@ -18,6 +18,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "ANVYRITH — Research Reimagined.",
+  authors: [
+    { name: "Harsh", url: "https://www.linkedin.com/in/codenameharsh07/" },
+  ],
   description: "Multilingual RAG research assistant",
 };
 
@@ -32,7 +35,7 @@ export default async function RootLayout({
     connected: !!(user && (await personal(user.id).catch(() => null))),
   };
   return (
-    <html lang="en" className="day">
+    <html lang="en">
       <body>
         <AuthGate
           profile={profile}
