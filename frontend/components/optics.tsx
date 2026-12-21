@@ -76,133 +76,153 @@ export function Optics({ section = 0 }: { section?: number }) {
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    const gl = el.getContext("webgl", {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      powerPreference: "low-power",
-    });
-    if (!gl) return;
-    const program = gl.createProgram();
-    if (!program) return;
-    for (const [kind, source] of [
-      [
-        gl.VERTEX_SHADER,
-        "attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}",
-      ],
-      [gl.FRAGMENT_SHADER, optics],
-    ] as const) {
-      const s = gl.createShader(kind);
-      if (!s) {
+    function start() {
+      const gl = el.getContext("webgl", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        powerPreference: "low-power",
+      });
+      if (!gl) return;
+      const program = gl.createProgram();
+      if (!program) return;
+      for (const [kind, source] of [
+        [
+          gl.VERTEX_SHADER,
+          "attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}",
+        ],
+        [gl.FRAGMENT_SHADER, optics],
+      ] as const) {
+        const s = gl.createShader(kind);
+        if (!s) {
+          gl.deleteProgram(program);
+          return;
+        }
+        gl.shaderSource(s, source);
+        gl.compileShader(s);
+        gl.attachShader(program, s);
+        gl.deleteShader(s);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         gl.deleteProgram(program);
         return;
       }
-      gl.shaderSource(s, source);
-      gl.compileShader(s);
-      gl.attachShader(program, s);
-      gl.deleteShader(s);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      return;
-    }
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 3, -1, -1, 3]),
-      gl.STATIC_DRAW,
-    );
-    const attr = gl.getAttribLocation(program, "v");
-    gl.enableVertexAttribArray(attr);
-    gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
-    const loc = (name: string) => gl.getUniformLocation(program, name);
-    const size = loc("size"),
-      time = loc("time"),
-      cursor = loc("cursor"),
-      progress = loc("scroll");
-    let x = 0,
-      y = 0,
-      sx = 0,
-      sy = 0,
-      last = 0,
-      t = 0,
-      id = 0,
-      visible = false;
-    gl.uniform1f(loc("section"), section);
-    const night = loc("night");
-    const setLighting = () =>
-      gl.uniform1f(
-        night,
-        document.documentElement.classList.contains("day") ? 0 : 1,
+      gl.useProgram(program);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 3, -1, -1, 3]),
+        gl.STATIC_DRAW,
       );
-    setLighting();
-    const theme = new MutationObserver(setLighting);
-    theme.observe(document.documentElement, { attributeFilter: ["class"] });
-    const resize = () => {
-      const w = el.clientWidth,
-        h = el.clientHeight;
-      if (!w || !h) return;
-      const ratio = Math.min(
-        devicePixelRatio,
-        1.65,
-        Math.sqrt(2200000 / (w * h)),
-      );
-      el.width = Math.round(w * ratio);
-      el.height = Math.round(h * ratio);
-      gl.viewport(0, 0, el.width, el.height);
-      gl.uniform2f(size, el.width, el.height);
-    };
-    const paint = (now: number) => {
-      if (now - last >= 32) {
-        t += Math.min(60, now - last) / 1000;
-        last = now;
-        sx += (x - sx) * 0.072;
-        sy += (y - sy) * 0.072;
-        gl.uniform2f(cursor, sx, sy);
-        gl.uniform1f(time, t);
-        gl.uniform1f(progress, Math.min(1, window.scrollY / innerHeight));
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        el.style.opacity = "1";
-      }
-      id = requestAnimationFrame(paint);
-    };
-    const resume = () => {
-      cancelAnimationFrame(id);
-      if (visible && !document.hidden && !gl.isContextLost())
+      const attr = gl.getAttribLocation(program, "v");
+      gl.enableVertexAttribArray(attr);
+      gl.vertexAttribPointer(attr, 2, gl.FLOAT, false, 0, 0);
+      const loc = (name: string) => gl.getUniformLocation(program, name);
+      const size = loc("size"),
+        time = loc("time"),
+        cursor = loc("cursor"),
+        progress = loc("scroll");
+      let x = 0,
+        y = 0,
+        sx = 0,
+        sy = 0,
+        last = 0,
+        t = 0,
+        id = 0,
+        visible = false;
+      gl.uniform1f(loc("section"), section);
+      const night = loc("night");
+      const setLighting = () =>
+        gl.uniform1f(
+          night,
+          document.documentElement.classList.contains("day") ? 0 : 1,
+        );
+      setLighting();
+      const theme = new MutationObserver(setLighting);
+      theme.observe(document.documentElement, { attributeFilter: ["class"] });
+      const resize = () => {
+        const w = el.clientWidth,
+          h = el.clientHeight;
+        if (!w || !h) return;
+        const ratio = Math.min(
+          devicePixelRatio,
+          1.65,
+          Math.sqrt(2200000 / (w * h)),
+        );
+        el.width = Math.round(w * ratio);
+        el.height = Math.round(h * ratio);
+        gl.viewport(0, 0, el.width, el.height);
+        gl.uniform2f(size, el.width, el.height);
+      };
+      const paint = (now: number) => {
+        if (now - last >= 32) {
+          t += Math.min(60, now - last) / 1000;
+          last = now;
+          sx += (x - sx) * 0.072;
+          sy += (y - sy) * 0.072;
+          gl.uniform2f(cursor, sx, sy);
+          gl.uniform1f(time, t);
+          gl.uniform1f(progress, Math.min(1, window.scrollY / innerHeight));
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          el.style.opacity = "1";
+        }
         id = requestAnimationFrame(paint);
-      if (gl.isContextLost()) el.style.opacity = "0";
-    };
-    const observe = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      resume();
+      };
+      const resume = () => {
+        cancelAnimationFrame(id);
+        if (visible && !document.hidden && !gl.isContextLost())
+          id = requestAnimationFrame(paint);
+        if (gl.isContextLost()) el.style.opacity = "0";
+      };
+      const observe = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        resume();
+      });
+      const move = (e: PointerEvent) => {
+        if (visible && e.pointerType === "mouse") {
+          x = (e.clientX / innerWidth) * 2 - 1;
+          y = (e.clientY / innerHeight) * 2 - 1;
+        }
+      };
+      const ro = new ResizeObserver(resize);
+      resize();
+      ro.observe(el);
+      observe.observe(el);
+      document.addEventListener("visibilitychange", resume);
+      window.addEventListener("pointermove", move);
+      el.addEventListener("webglcontextlost", resume);
+      return () => {
+        cancelAnimationFrame(id);
+        el.style.opacity = "0";
+        theme.disconnect();
+        ro.disconnect();
+        observe.disconnect();
+        window.removeEventListener("pointermove", move);
+        document.removeEventListener("visibilitychange", resume);
+        el.removeEventListener("webglcontextlost", resume);
+        gl.deleteBuffer(buffer);
+        gl.deleteProgram(program);
+      };
+    }
+    // Paint the lightweight poster and enable input before compiling the shaders.
+    let dispose: (() => void) | undefined;
+    let idle: number | undefined;
+    const frame = requestAnimationFrame(() => {
+      if (typeof window.requestIdleCallback === "function") {
+        idle = window.requestIdleCallback(
+          () => {
+            dispose = start();
+          },
+          { timeout: 450 },
+        );
+      } else dispose = start();
     });
-    const move = (e: PointerEvent) => {
-      if (visible && e.pointerType === "mouse") {
-        x = (e.clientX / innerWidth) * 2 - 1;
-        y = (e.clientY / innerHeight) * 2 - 1;
-      }
-    };
-    const ro = new ResizeObserver(resize);
-    resize();
-    ro.observe(el);
-    observe.observe(el);
-    document.addEventListener("visibilitychange", resume);
-    window.addEventListener("pointermove", move);
-    el.addEventListener("webglcontextlost", resume);
     return () => {
-      cancelAnimationFrame(id);
-      el.style.opacity = "0";
-      theme.disconnect();
-      ro.disconnect();
-      observe.disconnect();
-      window.removeEventListener("pointermove", move);
-      document.removeEventListener("visibilitychange", resume);
-      el.removeEventListener("webglcontextlost", resume);
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
+      cancelAnimationFrame(frame);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      dispose?.();
     };
   }, [playing, gentle, section]);
   return <canvas ref={canvas} aria-hidden className="optic-canvas" />;

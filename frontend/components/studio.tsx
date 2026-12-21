@@ -938,6 +938,7 @@ export default function Studio({ paper, initial, start, exit, launch }: Props) {
                   .slice(0, 1250)
               : p.text_snippet,
             doc: p.web ? 0 : files.findIndex((f) => f!.id === p.doc_id),
+            page: p.web || !(p.page > 0) ? undefined : p.page,
           };
         });
         const pipeline = job === "team" ? stages : [job];

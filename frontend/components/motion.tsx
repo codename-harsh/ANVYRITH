@@ -19,12 +19,17 @@ export const useMotion = () => useContext(Motion);
 export function MotionProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(true);
   const [gentle, setGentle] = useState(false);
+  const [allowTrail, setAllowTrail] = useState(false);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
-    // OS preferences adjust the intensity. Only a deliberate pause stops FX.
-    const change = () => setGentle(query.matches);
+    // OS preferences adjust the intensity. Allow an explicit opt-in to pointer feedback without enabling WebGL.
+    const change = () => {
+      setGentle(query.matches);
+      setAllowTrail(false);
+    };
     change();
     try {
+      setAllowTrail(localStorage.getItem("anvyrith-motion") === "trail");
       setPlaying(localStorage.getItem("anvyrith-motion") !== "off");
     } catch {
       /* Private browsing may restrict storage. */
@@ -33,15 +38,22 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     return () => query.removeEventListener("change", change);
   }, []);
   function toggle() {
-    setPlaying(!playing);
+    const next = !playing || (gentle && !allowTrail);
+    setAllowTrail(next);
+    setPlaying(next);
     try {
-      localStorage.setItem("anvyrith-motion", playing ? "off" : "on");
+      localStorage.setItem(
+        "anvyrith-motion",
+        next ? (gentle ? "trail" : "on") : "off",
+      );
     } catch {
       /* Session only. */
     }
   }
   return (
-    <Motion.Provider value={{ playing, gentle, toggle }}>
+    <Motion.Provider
+      value={{ playing: playing && (!gentle || allowTrail), gentle, toggle }}
+    >
       {children}
     </Motion.Provider>
   );

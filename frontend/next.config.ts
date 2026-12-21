@@ -32,7 +32,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      ...["/alpine-lakes.pdf", "/dusk.webp", "/ocr/:path*"].map((source) => ({
+      ...[
+        "/lens-dusk.webp",
+        "/lens.webp",
+        "/lens-tall-dusk.webp",
+        "/lens-tall.webp",
+        "/alpine-lakes.pdf",
+        "/dusk.webp",
+        "/ocr/:path*",
+      ].map((source) => ({
         source,
         headers: [
           {

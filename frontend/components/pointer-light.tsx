@@ -14,7 +14,26 @@ export function PointerLight() {
     const points: Point[] = [];
     const ripples: (Point & { dark: boolean })[] = [];
     const pulseLife = 620;
-    const life = 540;
+    const life = 790;
+    // Cache the soft bloom rather than running a full-screen blur on every move.
+    function bloom(dark: boolean) {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 128;
+      const brush = tile.getContext("2d")!;
+      const g = brush.createRadialGradient(64, 64, 0, 64, 64, 64);
+      const tint = dark ? "#007f87" : "#22ffdb";
+      g.addColorStop(0, dark ? "#007274" : "#baffff");
+      g.addColorStop(0.12, tint + "bf");
+      g.addColorStop(0.36, tint + "56");
+      g.addColorStop(0.66, tint + "19");
+      g.addColorStop(1, tint + "00");
+      brush.fillStyle = g;
+      brush.fillRect(0, 0, 128, 128);
+      return tile;
+    }
+    const mint = bloom(false),
+      teal = bloom(true);
+    let reading = false;
     let frame = 0;
     let latest: Point | undefined;
     let overLink = false;
@@ -74,12 +93,39 @@ export function PointerLight() {
         points.length = 0;
         return;
       }
-      const alpha = Math.min(1, (1 - age / life) * 2);
+      const alpha = Math.min(1, (1 - age / life) * 1.7);
+      const intensity = reading ? 0.48 : 1;
+      const wash = darkInk ? teal : mint;
       const glow = darkInk ? "#008e80" : "#31ffce";
       const ink = darkInk ? "#00453c" : "#f4fffd";
       ctx.lineCap = "round";
       // Join adjacent midpoints so a change of direction leaves a smooth curve.
       const segments = [];
+      let stamps = 0;
+      // Stamps follow distance rather than event frequency for consistent light.
+      for (let i = points.length - 1; i > 0 && stamps < 150; i--) {
+        const a = points[i],
+          b = points[i - 1];
+        const distance = Math.hypot(b.x - a.x, b.y - a.y);
+        const steps = Math.ceil(distance / 9);
+        for (let j = 0; j < steps && stamps < 150; j++, stamps++) {
+          const t = j / steps;
+          const w = Math.max(
+            0,
+            Math.min(1, 1 - (now - a.at + (a.at - b.at) * t) / life),
+          );
+          const r = (reading ? 33 : 56) * (0.32 + 0.68 * w);
+          ctx.globalAlpha =
+            0.34 * w * intensity * Math.min(1, distance / steps / 7);
+          ctx.drawImage(
+            wash,
+            a.x + (b.x - a.x) * t - r,
+            a.y + (b.y - a.y) * t - r,
+            2 * r,
+            2 * r,
+          );
+        }
+      }
       for (let i = 1; i < points.length; i++) {
         const a = points[i - 1],
           b = points[i],
@@ -92,30 +138,20 @@ export function PointerLight() {
       }
       // Soft edge, mint body and a fine contrasting filament.
       for (const [width, opacity] of [
-        [15, 0.075],
-        [7, 0.23],
-        [3.4, 0.93],
+        [22, 0.08],
+        [11, 0.24],
+        [6, 0.6],
+        [3, 1],
       ]) {
         ctx.strokeStyle = width < 4 ? ink : glow;
         for (const { curve, weight } of segments) {
           ctx.lineWidth = Math.max(0.35, width * weight);
-          ctx.globalAlpha = opacity * weight;
+          ctx.globalAlpha = opacity * weight * intensity;
           ctx.stroke(curve);
         }
       }
-      const halo = ctx.createRadialGradient(
-        head.x,
-        head.y,
-        0,
-        head.x,
-        head.y,
-        23,
-      );
-      halo.addColorStop(0, glow + "ab");
-      halo.addColorStop(1, glow + "00");
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = halo;
-      ctx.fillRect(head.x - 23, head.y - 23, 46, 46);
+      ctx.globalAlpha = alpha * intensity;
+      ctx.drawImage(wash, head.x - 58, head.y - 58, 116, 116);
       ctx.beginPath();
       ctx.arc(head.x, head.y, 2.6, 0, Math.PI * 2);
       ctx.fillStyle = ink;
@@ -131,9 +167,7 @@ export function PointerLight() {
     };
     const quiet = (e: PointerEvent) =>
       !(e.target instanceof Element) ||
-      !!e.target.closest(
-        "input,textarea,select,form,.lab-layout,.studio,.lab-reader,article,.lens-intro p,[contenteditable],.reader,.editor-av,article p,dialog,.studio-grid",
-      );
+      !!e.target.closest("input,textarea,select,[contenteditable=true],dialog");
     const onLight = (e: PointerEvent) =>
       e.target instanceof Element &&
       !e.target.closest(
@@ -142,7 +176,7 @@ export function PointerLight() {
       document.documentElement.classList.contains("day");
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      if (quiet(e) || !(e.target instanceof Element)) {
+      if (quiet(e) || e.buttons !== 0 || !(e.target instanceof Element)) {
         latest = undefined;
         points.length = 0;
         if (!frame) frame = requestAnimationFrame(draw);
@@ -158,6 +192,11 @@ export function PointerLight() {
       latest = { x: e.clientX, y: e.clientY, at: now };
       if (!points.length) points.push(latest);
       overLink = !!e.target.closest("a,button,[role=button]");
+      reading =
+        !overLink &&
+        !!e.target.closest(
+          ".reader,.lab-reader,article,.answer,.editor-av,.text-layer",
+        );
       darkInk = onLight(e);
       if (!frame) frame = requestAnimationFrame(draw);
     };

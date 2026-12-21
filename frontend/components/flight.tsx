@@ -97,6 +97,20 @@ export function Flight({
   const [open, setOpen] = useState(true);
   return (
     <>
+      <link
+        rel="preload"
+        as="image"
+        href="/lens-tall-dusk.webp"
+        media="(max-width: 680px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/lens-dusk.webp"
+        media="(width > 680px)"
+        fetchPriority="high"
+      />
       <section className="lens-hero" aria-labelledby="lens-title">
         <Optics />
         <div className="lens-intro">

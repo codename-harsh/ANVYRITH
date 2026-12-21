@@ -1,3 +1,4 @@
+import { guestModel, guestGeneration, Upstream } from "@/lib/guest-model";
 import { BodyLimit, boundedText, sameOriginJson } from "@/lib/request-body";
 import { account, origin, personal } from "@/lib/server-account";
 import { lines } from "@/lib/stream";
@@ -40,11 +41,8 @@ function reply(body: unknown, status = 200) {
 export function GET() {
   return reply({
     enabled: Boolean(key()),
-    model: "gemini-3.1-flash-lite",
+    model: guestModel,
   });
-}
-class Upstream extends Error {
-  status = 502;
 }
 async function gemini(path: string, body: unknown, timeout: number) {
   const r = await fetch(
@@ -66,7 +64,7 @@ async function gemini(path: string, body: unknown, timeout: number) {
   if (path.includes("alt=sse")) return r;
   return r.json();
 }
-type Source = { text: string; doc: number };
+type Source = { text: string; doc: number; page?: number };
 export async function POST(req: Request) {
   const fail = (detail: string, code = 400) => reply({ detail }, code);
   if (!sameOriginJson(req, origin)) return fail("Open the app to run AI.", 403);
@@ -124,6 +122,8 @@ export async function POST(req: Request) {
         typeof s.text !== "string" ||
         !s.text.trim() ||
         s.text.length > 1250 ||
+        (s.page !== undefined &&
+          (!Number.isSafeInteger(s.page) || s.page < 1)) ||
         !Number.isInteger(s.doc) ||
         s.doc < 0 ||
         s.doc > 3,
@@ -138,7 +138,7 @@ export async function POST(req: Request) {
     (job === "visual" ? !/^\/9j\/[A-Za-z0-9+/=]+$/.test(image) : !!image)
   )
     return fail("Check document, question or page size.");
-  let model = "gemini-3.1-flash-lite";
+  let model = guestModel;
   const items: Source[] = sources;
   let ids = items.map((_, i) => i),
     method = "document excerpts";
@@ -147,7 +147,7 @@ export async function POST(req: Request) {
       !webCount &&
       route === "guest" &&
       ["chat", "verify", "viva"].includes(job) &&
-      items.length > 1
+      items.length > 10
     ) {
       const embedding = "models/" + "gemini-embedding-001";
       try {
@@ -189,6 +189,7 @@ export async function POST(req: Request) {
           evidence: ids.map((i) => ({
             ref: "[S" + (i + 1) + "]",
             document: i < webCount ? "web" : items[i].doc + 1,
+            page: i < webCount ? undefined : items[i].page,
             passage: items[i].text,
           })),
           ...(job === "lesson" || job === "topics"
@@ -217,21 +218,29 @@ export async function POST(req: Request) {
       model = "OpenRouter · " + response.model;
     } else if (route === "guest") {
       const streaming = req.headers.get("accept") === "application/x-ndjson";
-      const result = await gemini(
-        model +
-          (streaming ? ":streamGenerateContent?alt=sse" : ":generateContent"),
-        {
-          systemInstruction: {
-            parts: [{ text: prompt(job as Job, !!webCount) }],
-          },
-          contents: [{ role: "user", parts }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: outputBudget(job as Job),
-          },
-        },
-        36000,
+      const generated = await guestGeneration(
+        (candidate) =>
+          gemini(
+            candidate +
+              (streaming
+                ? ":streamGenerateContent?alt=sse"
+                : ":generateContent"),
+            {
+              systemInstruction: {
+                parts: [{ text: prompt(job as Job, !!webCount) }],
+              },
+              contents: [{ role: "user", parts }],
+              generationConfig: {
+                temperature: 0.2,
+                maxOutputTokens: outputBudget(job as Job),
+              },
+            },
+            36000,
+          ),
+        req.signal,
       );
+      model = generated.model;
+      const result = generated.result;
       if (streaming) {
         const encoder = new TextEncoder();
         return new Response(
@@ -336,6 +345,11 @@ export async function POST(req: Request) {
           ? "OpenRouter is limiting requests. Wait at least a minute before retrying. If the daily limit is reached, use on-device tools until it resets."
           : "AI quota reached. Try later or use the on-device tools.",
         429,
+      );
+    if (error instanceof Upstream && [502, 503, 504].includes(error.status))
+      return fail(
+        "Gemini is busy. Try again in a moment or use on-device search.",
+        503,
       );
     if (error instanceof Error && error.name === "TimeoutError")
       return fail("The model took too long. Retry with fewer sources.", 504);

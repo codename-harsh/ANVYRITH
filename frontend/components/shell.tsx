@@ -65,7 +65,7 @@ function Content({ children }: { children: React.ReactNode }) {
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
-      {playing && !gentle && <PointerLight />}
+      {playing && <PointerLight />}
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
           <Mark />
