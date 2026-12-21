@@ -1,10 +1,11 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowUpRight, Instagram, Linkedin } from "lucide-react";
 import { PointerLight } from "./pointer-light";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  MousePointer2,
   ChevronDown,
   HardDrive,
   Cloud,
@@ -49,6 +50,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
 }
 function Content({ children }: { children: React.ReactNode }) {
   const { playing, gentle } = useMotion();
+  const [trail, setTrail] = useState(true);
+  const [trailOnly, setTrailOnly] = useState(false);
+  const trailEnabled = playing ? trail : trailOnly;
+  useEffect(() => {
+    setTrailOnly(false);
+  }, [playing]);
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/reconnect.js").catch(() => {});
+    }
+    try {
+      setTrail(localStorage.getItem("anvyrith-trail") !== "off");
+    } catch {}
+  }, []);
+  function changeTrail() {
+    const next = !trailEnabled;
+    if (!playing) setTrailOnly(next);
+    setTrail(next);
+    try {
+      localStorage.setItem("anvyrith-trail", next ? "on" : "off");
+    } catch {}
+  }
   const path = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const { profile, ai, settings, busy, error, refresh } = useWorkspace();
@@ -65,7 +88,7 @@ function Content({ children }: { children: React.ReactNode }) {
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
-      {playing && <PointerLight />}
+      {trailEnabled && <PointerLight key={"trail:" + path} />}
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
           <Mark />
@@ -98,6 +121,18 @@ function Content({ children }: { children: React.ReactNode }) {
           </nav>
         )}
         <div className="flex items-center gap-2 justify-end">
+          <button
+            className="trail-toggle"
+            aria-label="Cursor trail"
+            aria-pressed={trailEnabled}
+            title={
+              trailEnabled ? "Turn off cursor trail" : "Turn on cursor trail"
+            }
+            onClick={changeTrail}
+          >
+            <MousePointer2 size={15} />
+            <span>Trail</span>
+          </button>
           <button className="chip glass" onClick={settings} disabled={busy}>
             {ai || profile.id ? <Cloud size={16} /> : <HardDrive size={16} />}
             {profile.connected

@@ -70,13 +70,15 @@ try {
     await b("Dismiss").click();
     await upload(file);
     await q.waitFor();
-    if (
-      (await b("Switch research mode").isVisible()) &&
-      (await b("Switch research mode").innerText()) === "AI"
-    ) {
-      await b("Switch research mode").click();
-      await b(/On device · text search/).click();
-    }
+    // Choose local answers deliberately for this offline study regression.
+    await b("Switch research mode").click();
+    await b(/On device · text search/).click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[aria-label="Switch research mode"]')
+          ?.getAttribute("aria-pressed") === "false",
+    );
     console.log("upload pass");
     for (let [i, text] of [
       "How did the groups score on the quiz? Cite the page.",

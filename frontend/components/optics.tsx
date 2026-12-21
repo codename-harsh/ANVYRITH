@@ -3,69 +3,6 @@ import { useEffect, useRef } from "react";
 import { liquidPages } from "./liquid-pages";
 import { useMotion } from "./motion";
 
-// Twisted sheets of illuminated glass. Each strip has two independently
-// travelling edges, a curved cross-section and a brushed, reflective rim.
-const optics = `precision highp float;
-uniform vec2 size;
-uniform float time,scroll,section,night;
-uniform vec2 cursor;
-float band(float a,float b){float z=a/b;return exp(-z*z);}
-void main(){
- vec2 uv=gl_FragCoord.xy/size;
- uv.y=1.-uv.y;
- float aspect=size.x/size.y;
- float small=1.-smoothstep(.78,1.5,aspect);
- float work=step(.5,section);
- float t=time*.93+section*1.68;
- float x=uv.x-(cursor.x*.037+scroll*.12);
- float y=uv.y-cursor.y*.021;
- vec3 base=mix(vec3(.877,.934,.926),vec3(.038,.067,.09),night);
- vec3 fog=base+mix(vec3(.07,.036,.02),vec3(.025,.14,.152),night)*band(y-.72,.46);
- vec3 color=fog;
- float height=mix(.72+.066*small,.87-.24*small,work)-.075*scroll;
- float spread=mix(1.-.23*small,1.4-.34*small,work);
- float fade=mix(smoothstep(.335+.11*small,.45+.10*small,y),smoothstep(.44,.69,uv.x)*smoothstep(.18,.55,uv.y),work);
- if(fade>.0){
- for(int j=0;j<4;j++){
- float i=float(j);
- float u=(x-.5)*mix(1.-.31*small,1.55-.45*small,work)+.41*work;
- float a=u*(5.2+.65*i)+t*(.59-.24*i)+i*1.36+.38*sin(t*.71+i*2.);
- float twist=4.2*u+1.6*i+t*.52+.56*sin(t*.56+u*2.);
- float wave=.119*sin(a)+.07*cos(u*8.4-.63*t+i*1.31)+.04*sin(13.*u+.5*t);
- float mid=height+spread*(wave+.078*(i-1.2))-.03*cursor.x*i;
- float width=spread*(.026+.151*sqrt(.016+cos(twist)*cos(twist))+.03*(.5+.5*sin(t+u*4.4+i)));
- float v=(y-mid)/width;
- float edge=abs(v);
- color*=1.-.48*band(v-.44,1.12)*fade;
- if(edge<1.04){
- float depth=sqrt(max(.0,1.-min(1.,v*v)));
- float side=sin(twist);
- float d=.73*v+.26*side+.17*cos(a)+.15*sin(5.*u+t+i)+.14*depth;
- float bright=.52+.48*cos(4.4*u-.76*t+i*1.5);
- float amount=.47+.34*sin(4.*d+.6)+.18*bright;
- vec3 ink=mix(vec3(.008,.044,.081),vec3(.055,.57,.54),amount);
- ink*=.42+.74*bright;
- ink+=vec3(.16,.48,.48)*band(d+.33,.24)*(.32+bright);
- ink+=vec3(.48,.88,.81)*band(d+.45,.085)*(.39+.66*bright);
- ink+=vec3(.46,.8,.85)*band(d-.52,.032)*(.3+.7*depth);
- ink+=vec3(.39,.56,.58)*band(d-.65,.17)*bright;
- float filament=v*80.+2.2*sin(4.*u+t+v*5.)+i;
- ink+=vec3(.3,.86,.78)*pow(.5+.5*cos(filament),9.)*(.04+.12*bright);
- ink+=vec3(.25,.68,.66)*band(edge-.92,.033)*bright;
- ink+=vec3(.55,.89,.81)*band(edge-.987,.017);
- ink+=vec3(.41,.77,.76)*band(edge-.79,.012)*(.36+bright);
- vec3 refracted=color*vec3(.38,.69,.67)+vec3(.01,.063,.07);
- vec3 surface=mix(ink,refracted,.24+.17*sin(5.*d+.2*t));
- surface+=vec3(.8,1.,.96)*band(d+.42,.008)*bright;
- float aa=1.8/(size.y*width);
- color=mix(color,surface,1.-smoothstep(1.-aa,1.+aa,edge));
- }
- }
- }
- float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
- gl_FragColor=vec4(mix(fog,color,fade)+(grain-.5)*.009,1.);
-}`;
-
 export function Optics({ section = 0 }: { section?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const fallback = useRef<HTMLVideoElement>(null);
@@ -134,7 +71,7 @@ export function Optics({ section = 0 }: { section?: number }) {
           gl.VERTEX_SHADER,
           "attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}",
         ],
-        [gl.FRAGMENT_SHADER, section ? optics : liquidPages],
+        [gl.FRAGMENT_SHADER, liquidPages],
       ] as const) {
         const s = gl.createShader(kind);
         if (!s) {
@@ -287,17 +224,15 @@ export function Optics({ section = 0 }: { section?: number }) {
   }, [playing, gentle, section, explicitlyPlaying]);
   return (
     <>
-      {!section && (
-        <video
-          aria-hidden="true"
-          className="optic-film"
-          muted
-          loop
-          playsInline
-          preload="none"
-          ref={fallback}
-        />
-      )}
+      <video
+        aria-hidden="true"
+        className="optic-film"
+        muted
+        loop
+        playsInline
+        preload="none"
+        ref={fallback}
+      />
       <canvas ref={canvas} aria-hidden className="optic-canvas" />
     </>
   );

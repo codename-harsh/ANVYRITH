@@ -10,6 +10,7 @@ import "./motion.css";
 import "./workspace.css";
 import "./collection.css";
 import "./study-flow.css";
+import "./workspace-glass.css";
 import type { Metadata } from "next";
 import { AuthGate } from "@/components/auth-gate";
 import { Shell } from "@/components/shell";

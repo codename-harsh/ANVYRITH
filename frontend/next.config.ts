@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
         ],
       },
       ...[
+        ...[1, 2, 3, 4].flatMap((i) => [
+          `/glass-${i}.webp`,
+          `/glass-${i}-dusk.webp`,
+        ]),
         "/liquid-pages.mp4",
         "/pages-dusk.webp",
         "/pages.webp",

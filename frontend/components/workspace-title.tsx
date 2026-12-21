@@ -21,14 +21,14 @@ export function WorkspaceTitle({
 }) {
   const [index, label] = sections[section];
   return (
-    <div className="workspace-title">
+    <div className="workspace-title" data-section={section}>
       <div
         className="workspace-lens"
         aria-hidden="true"
         style={
           {
-            "--poster": "url(/optic-" + Number(index) + ".webp)",
-            "--poster-dusk": "url(/optic-" + Number(index) + "-dusk.webp)",
+            "--poster": "url(/glass-" + Number(index) + ".webp)",
+            "--poster-dusk": "url(/glass-" + Number(index) + "-dusk.webp)",
           } as React.CSSProperties
         }
       >
