@@ -308,6 +308,12 @@ export function flashcard<T extends Passage>(p: T) {
   const score = (s: string) =>
     Number(!!definedTerm(s)) * 7 +
     Number(
+      /\b\d+\s*(?:%|out of|students|subjects|patients|participants|days|weeks|months|years|mg|kg|km|hours|seconds|people)/i.test(
+        s,
+      ),
+    ) *
+      4 +
+    Number(
       /\b(?:is a|means|is called|refers to|defined as|is an|represents|are called)\b/i.test(
         s,
       ),
@@ -322,12 +328,15 @@ export function flashcard<T extends Passage>(p: T) {
     Number(/(?:\?|(?:section|figure|chapter)\s+\d+\.)$/i.test(s)) * 5;
   const idea = sentences.sort((a, b) => score(b) - score(a))[0] || excerpt(p);
   const tokens = new Set(idea.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu));
-  const term = [definedTerm(idea), ...concepts(idea, 16)].find(
+  const quantity = idea.match(
+    /\b\d+(?=\s*(?:%|out of|students|subjects|patients|participants|days|weeks|months|years|mg|kg|km|hours|seconds|people))/i,
+  )?.[0];
+  const term = [definedTerm(idea), quantity, ...concepts(idea, 16)].find(
     (k) =>
       k &&
       tokens.has(k) &&
       !stop.has(k) &&
-      !/^(?:chapter|section|exercise|example|figure|following|another|something|before|after|because|different|instead|called|otherwise|means|actually|sometimes|immediately|documentation|continuing|potentially|really|certainly|someone|possible|description|suppose|important|necessary|describe|nothing|everything)$/.test(
+      !/^(?:fictional|chapter|section|exercise|example|figure|following|another|something|before|after|because|different|instead|called|otherwise|means|actually|sometimes|immediately|documentation|continuing|potentially|really|certainly|someone|possible|description|suppose|important|necessary|describe|nothing|everything)$/.test(
         k,
       ),
   );

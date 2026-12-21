@@ -173,7 +173,7 @@ html:not(.day) .lens-hero {
 .lens-intro h1 span + span {
   animation-delay: 0.09s;
 }
-.lens-intro > div {
+.lens-intro > .intro-actions {
   max-width: clamp(350px, 31vw, 700px);
   animation: optic-in 1s 0.16s var(--spring) both;
 }
@@ -431,9 +431,7 @@ html:not(.day) .lens-try a svg {
   border: 0;
 }
 .landing .lab-reader {
-  background:
-    linear-gradient(160deg, #073640b8, #081f2a70),
-    url("/dusk.webp") center/cover;
+  background: radial-gradient(circle at 60% 65%, #21635f, #08222e);
   --lav: #a7fff4;
   --muted: #dfefee;
   --base: #041216;
@@ -516,7 +514,6 @@ html:not(.day) .lens-try a svg {
   line-height: 1.15;
   letter-spacing: -0.078em;
   padding-right: 0.62em;
-  animation: lens-roll 34s linear infinite;
 }
 @keyframes signature {
   to {
@@ -524,7 +521,10 @@ html:not(.day) .lens-try a svg {
   }
 }
 .lens-signature span {
-  animation-name: signature;
+  text-align: center;
+  width: 100%;
+  padding: 0;
+  font-size: 19vw;
 }
 .showcase > footer {
   margin: 0 var(--rim);
@@ -548,7 +548,7 @@ html:not(.day) .lens-try a svg {
   .lens-intro {
     grid-template-columns: 53% 47%;
   }
-  .lens-intro > div {
+  .lens-intro > .intro-actions {
     max-width: 310px;
   }
   .lens-hero {
@@ -599,7 +599,7 @@ html:not(.day) .lens-try a svg {
     font-size: min(13.3vw, 7.8svh);
     line-height: 1.02;
   }
-  .lens-intro > div {
+  .lens-intro > .intro-actions {
     margin-top: 19px;
     max-width: 350px;
   }
@@ -802,7 +802,8 @@ html:not(.day) .lens-try a svg {
   transform: rotateX(24deg) rotateY(-8deg) rotate(-19deg);
 }
 .shelf:is(:hover, :focus-visible) .shelf-book {
-  transform: rotate(0) scale(1.08);
+  transform: translateY(-7px) rotateY(var(--tilt, 0deg)) rotate(-3deg);
+  filter: drop-shadow(0 19px 16px #0007);
 }
 .shelf-caption {
   display: flex;

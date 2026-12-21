@@ -32,15 +32,11 @@ import { useWorkspace } from "./auth-gate";
 import { WorkspaceTitle } from "./workspace-title";
 import { Dialog } from "./ui/dialog";
 import { api } from "@/lib/api";
-import {
-  indexPDF,
-  localLogs,
-  logEntry,
-  readPaper,
-  type Entry,
-} from "@/lib/library";
+import { localLogs, logEntry, readPaper, type Entry } from "@/lib/library";
 import { search } from "@/lib/search";
 
+import { ingest } from "@/lib/ingest";
+import { Resume } from "./resume";
 const sample = "Alpine Lakes.pdf";
 const prompts = [
   "Why are some lakes turquoise?",
@@ -52,7 +48,9 @@ export function Answer({
   entry,
   ai,
   jump,
+  saveEvidence,
 }: {
+  saveEvidence?: (p: NonNullable<Entry["citations"]>[number]) => void;
   entry: Entry;
   ai: boolean;
   jump?: (c: NonNullable<Entry["citations"]>[number]) => void;
@@ -179,6 +177,18 @@ export function Answer({
           Sources · {citations.length}
         </h3>
       )}
+      {saveEvidence && citations.some((c) => !c.web) && (
+        <div className="evidence-actions">
+          {citations.map(
+            (c, i) =>
+              !c.web && (
+                <button key={i} onClick={() => saveEvidence(c)}>
+                  Save evidence · S{i + 1}
+                </button>
+              ),
+          )}
+        </div>
+      )}
       {citations.map((c, i) => {
         if (c.web) {
           const link = publicLink(c.web.url);
@@ -209,11 +219,16 @@ export function Answer({
               <FileText size={15} />
               <span className="truncate">{c.filename}</span>{" "}
               {locationLabel(c.filename)} {c.page}
-              <span>{c.chunk_id}</span>
               <ChevronDown size={15} className="ml-auto" />
             </summary>
             <p dir="auto" className="px-4 pb-4 text-sm leading-6 text-blue-100">
               {c.text_snippet}
+              {saveEvidence && (
+                <button className="chip" onClick={() => saveEvidence(c)}>
+                  Save evidence
+                </button>
+              )}
+              <small className="block">Passage {c.chunk_id}</small>
               {jump && (
                 <button className="chip mt-3" onClick={() => jump(c)}>
                   View passage
@@ -247,11 +262,18 @@ export function Desk() {
     (x) => x.status === "complete" && x.n_chunks > 0,
   );
   const selected = available.find((x) => x.id === doc);
+  const [launch, setLaunch] = useState("");
   const uploading = path === "/upload";
   useEffect(() => {
     if (loading) return;
     const params = new URLSearchParams(location.search);
     const id = params.get("doc");
+    const tool = params.get("tool");
+    if (!id && !ai && tool && ["map", "revision", "notes"].includes(tool)) {
+      setLaunch(tool);
+      setPicker(true);
+      window.history.replaceState(null, "", path);
+    }
     if (
       id &&
       !ai &&
@@ -268,7 +290,7 @@ export function Desk() {
       }
     }
     const log = params.get("entry");
-    if (id && docs.some((d) => d.id === id && d.status === "complete"))
+    if (id && !log && docs.some((d) => d.id === id && d.status === "complete"))
       setDoc(id);
     let cancelled = false;
     if (log && !turns.length)
@@ -289,7 +311,12 @@ export function Desk() {
                     .reverse()
                 : [entry],
             );
-          } else setProblem("That answer is no longer in recent history.");
+          } else if (
+            id &&
+            docs.some((d) => d.id === id && d.status === "complete")
+          )
+            setDoc(id);
+          else setProblem("That answer is no longer in recent history.");
         })
         .catch((e) => {
           if (!cancelled) setProblem(e.message);
@@ -297,7 +324,7 @@ export function Desk() {
     return () => {
       cancelled = true;
     };
-  }, [loading, ai, docs, turns.length]);
+  }, [loading, ai, docs, turns.length, path]);
   useEffect(() => {
     if (turns.length) last.current?.scrollIntoView({ block: "start" });
   }, [turns.length]);
@@ -340,42 +367,7 @@ export function Desk() {
             "Sample could not load. Retry or select your own file.",
           );
       }
-      if (file.size > 25 * 1024 * 1024)
-        throw new Error("Choose a file up to 25 MB.");
-      if (ai && (await file.slice(0, 5).text()) !== "%PDF-")
-        throw new Error("Please choose a valid PDF.");
-      setProgress("Opening " + file.name + "…");
-      let id = "";
-      if (ai) {
-        const form = new FormData();
-        form.append("file", file);
-        const job = await api<{ job_id: string; doc_id: string }>("/ingest", {
-          method: "POST",
-          body: form,
-        });
-        id = job.doc_id;
-        const until = Date.now() + 300000;
-        while (true) {
-          const result = await api<{ status: string; error?: string }>(
-            "/ingest/" + job.job_id,
-          );
-          if (result.status === "complete") break;
-          if (result.status === "failed")
-            throw new Error(
-              result.error || "Indexing failed. Check your PDF and try again.",
-            );
-          if (Date.now() > until)
-            throw new Error(
-              "Indexing is taking longer than expected. Check Library for progress.",
-            );
-          setProgress(
-            result.status === "queued"
-              ? "Waiting for indexing…"
-              : "Indexing pages…",
-          );
-          await new Promise((resolve) => setTimeout(resolve, 1400));
-        }
-      } else id = await indexPDF(file, setProgress);
+      const id = await ingest(file, ai, setProgress);
       await refresh();
       select(id);
     } catch (e) {
@@ -467,8 +459,10 @@ export function Desk() {
         paper={selected}
         initial={turns}
         start={question}
+        launch={launch}
         exit={() => {
           setQ("");
+          setLaunch("");
           select("");
         }}
       />
@@ -743,7 +737,10 @@ export function Desk() {
         available.length > 0 && <ContinueReading docs={available} />}
       <Dialog
         open={picker}
-        onClose={() => setPicker(false)}
+        onClose={() => {
+          setPicker(false);
+          setLaunch("");
+        }}
         title="Choose a document"
       >
         <button
@@ -816,8 +813,9 @@ function ContinueReading({
     );
   return (
     <div className="resume-list">
+      <Resume />
       <div>
-        <h2>Pick up where you left off</h2>
+        <h2>Recent files</h2>
         <label>
           <Search size={15} />
           <input

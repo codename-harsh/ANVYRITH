@@ -61,7 +61,7 @@ function Content({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={path === "/" ? "scene showcase" : "scene workspace"}
-      data-motion={playing ? "on" : "off"}
+      data-motion={playing && !gentle ? "on" : "off"}
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />

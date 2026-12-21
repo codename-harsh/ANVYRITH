@@ -40,6 +40,8 @@ export function Reader({
   clips,
   add,
   discuss,
+  saveEvidence,
+  focusOffset,
   generative,
   analyze,
   busy,
@@ -52,6 +54,8 @@ export function Reader({
   quote: string;
   clips: Clip[];
   add: (c: Clip) => void;
+  saveEvidence: (c: Clip) => void;
+  focusOffset?: number;
   discuss: (c: Clip) => void;
   generative: boolean;
   analyze: (image: string, p: Passage) => void;
@@ -87,7 +91,7 @@ export function Reader({
         box?.querySelector(".quote-match") ||
         document.getElementById("passage-" + focus)
       )?.scrollIntoView({ block: "nearest" });
-  }, [page, focus, view, quote]);
+  }, [page, focus, view, quote, focusOffset]);
   useEffect(() => {
     if (focus) setView(focus.startsWith("image-") ? "pdf" : "text");
   }, [focus]);
@@ -103,6 +107,43 @@ export function Reader({
         const p = await pdf.getPage(page);
         const temp = document.createElement("canvas");
         await paint(p, temp, 1200);
+        if (quote && focus) {
+          const content = await p.getTextContent();
+          const lines = content.items.flatMap((i) => ("str" in i ? [i] : []));
+          const normalize = (s: string) =>
+            s.normalize("NFKC").replace(/\s/g, "");
+          const needle = normalize(quote);
+          const start = lines
+            .map((i) => normalize(i.str))
+            .join("")
+            .indexOf(needle);
+          const ctx = temp.getContext("2d");
+          if (start >= 0 && needle && ctx) {
+            const scale = temp.width / p.getViewport({ scale: 1 }).width;
+            const viewport = p.getViewport({ scale });
+            let offset = 0;
+            ctx.fillStyle = "rgba(16,206,169,.32)";
+            for (const line of lines) {
+              const length = normalize(line.str).length;
+              const from = Math.max(start - offset, 0),
+                to = Math.min(start + needle.length - offset, length);
+              if (from < to) {
+                const [x, y] = viewport.convertToViewportPoint(
+                  line.transform[4],
+                  line.transform[5],
+                );
+                const unit = (line.width * scale) / length;
+                ctx.fillRect(
+                  x + from * unit,
+                  y - line.height * scale * 0.85,
+                  unit * (to - from),
+                  line.height * scale * 1.08,
+                );
+              }
+              offset += length;
+            }
+          }
+        }
         if (closed || !canvas.current) return;
         canvas.current.width = temp.width;
         canvas.current.height = temp.height;
@@ -118,7 +159,7 @@ export function Reader({
     return () => {
       closed = true;
     };
-  }, [paper, page, isPDF, view]);
+  }, [paper, page, isPDF, view, quote, focus]);
   function select() {
     const s = window.getSelection();
     if (!s?.rangeCount || !s.toString().trim()) return;
@@ -261,7 +302,7 @@ export function Reader({
                 .sort((a, b) => a.start - b.start);
               const start =
                 p.chunk_id === focus && quote
-                  ? p.text_snippet.indexOf(quote)
+                  ? (focusOffset ?? p.text_snippet.indexOf(quote))
                   : -1;
               // Paint the transient citation independently of saved annotations.
               function excerpt(text: string, offset: number) {
@@ -328,6 +369,9 @@ export function Reader({
             ) : (
               ready !== page && <p role="status">Rendering page…</p>
             )}
+            {quote && focus && (
+              <blockquote className="pdf-match">{quote}</blockquote>
+            )}
             <canvas
               ref={canvas}
               aria-label={"PDF page " + page}
@@ -348,6 +392,18 @@ export function Reader({
                 ? selection.quote.slice(0, 36) + "…"
                 : "Select text to ask about it or highlight it"}
             </small>
+            {selection && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  saveEvidence(selection);
+                  setSelection(undefined);
+                  window.getSelection()?.removeAllRanges();
+                }}
+              >
+                Save evidence
+              </button>
+            )}
             {selection && (
               <button
                 className="ask-selection"

@@ -15,6 +15,7 @@ export function scope(id: string) {
   }
   owner = id;
 }
+export const workspaceSignal = () => session.signal;
 export const identity = () => owner || "guest";
 export async function request(k: string, method = "GET", body?: BodyInit) {
   const start = session;

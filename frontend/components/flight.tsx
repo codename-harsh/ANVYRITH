@@ -79,34 +79,46 @@ export function LakeArt() {
 const capabilities = [
   ["Ask a PDF", FileText, "#preview"],
   ["Source citations", Quote, "#preview"],
-  ["Spaced review", Layers, "/chat"],
+  ["Spaced review", Layers, "/chat?tool=revision"],
   ["Hinglish", Languages, "/chat"],
-  ["Concept maps", Network, "#tools"],
+  ["Concept maps", Network, "/chat?tool=map"],
   ["Research papers", Globe, "/discover"],
   ["Scan to text", ScanText, "/chat"],
-  ["Reading notes", NotebookPen, "/docs"],
+  ["Reading notes", NotebookPen, "/chat?tool=notes"],
 ] as const;
 
-export function Flight() {
+export function Flight({
+  button,
+  storage,
+}: {
+  button: React.ReactNode;
+  storage: string;
+}) {
   const [open, setOpen] = useState(true);
   return (
     <>
       <section className="lens-hero" aria-labelledby="lens-title">
         <Optics />
         <div className="lens-intro">
-          <h1 id="lens-title">
-            <span>Read deeper.</span>
-            <span>Think clearer.</span>
-          </h1>
-          <div>
+          <div className="headline">
+            <small>PDF research &amp; study</small>
+            <h1 id="lens-title">
+              <span>Read deeper.</span>
+              <span>Think clearer.</span>
+            </h1>
+          </div>
+          <div className="intro-actions">
             <p>
-              Ask your PDFs a question, check the exact page behind each answer,
-              and review tricky concepts with spaced flashcards.
+              Ask a question. Jump to the exact passage. Turn it into a study
+              card.
             </p>
-            <Link className="lens-cta" href="/chat">
-              <span>Open Studio</span>
-              <ArrowUpRight size={20} />
-            </Link>
+            <div className="pdf-actions">
+              {button}
+              <a href="#preview">
+                Try sample <ArrowDown size={15} />
+              </a>
+            </div>
+            <small>PDF up to 25 MB · {storage}</small>
           </div>
         </div>
         {open && (
@@ -121,7 +133,9 @@ export function Flight() {
               </button>
             </div>
             <a href="#preview">
-              <span className="lens-thumb" />
+              <span className="lens-thumb">
+                <LakeArt />
+              </span>
               <span>
                 Alpine Lakes<small>3 pages · Field guide</small>
               </span>

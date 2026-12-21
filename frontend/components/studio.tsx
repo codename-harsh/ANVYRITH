@@ -19,8 +19,17 @@ import {
   type WebSource,
 } from "@/lib/web-search";
 import { loadPDF, paint } from "@/lib/imports";
-import { useState, useEffect, useMemo, useRef } from "react";
-import { get, set } from "@/lib/store";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import {
+  anchor,
+  samePin,
+  makePin,
+  type Matrix,
+  type Pin,
+} from "@/lib/evidence";
+import { Board, Comparison } from "./evidence";
+import { studyPassages } from "@/lib/research";
+import { get, set, update as patchBook, workspaceSignal } from "@/lib/store";
 import {
   ArrowUp,
   Globe2,
@@ -104,6 +113,10 @@ const tools: [Job, string][] = [
   ["viva", "Viva practice"],
 ];
 type Book = {
+  deck?: string[];
+  missed?: string[];
+  evidence?: Pin[];
+  matrix?: Matrix;
   schedule?: import("@/lib/review").Schedule;
   notes: string;
   clips: Clip[];
@@ -117,6 +130,7 @@ type Props = {
   paper: Paper;
   initial: Entry[];
   start: string;
+  launch?: string;
   exit: () => void;
 };
 type Recognition = {
@@ -156,12 +170,22 @@ function formatEntry(e: Entry) {
     ),
   ].join("\n\n");
 }
-export default function Studio({ paper, initial, start, exit }: Props) {
+export default function Studio({ paper, initial, start, exit, launch }: Props) {
   const { cloud, profile, docs, busy, setBusy, refresh } = useWorkspace();
   const [source, setSource] = useState<LocalPaper>(),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
-  const [tab, setTab] = useState<Tab>("chat"),
+  const [mistakes, reviewMistakes] = useState(false);
+  const [focusOffset, offset] = useState<number>();
+  const [linked, setLinked] = useState<Pin[]>([]);
+  const backRef = useRef<{ button: HTMLElement | null; top: number } | null>(
+    null,
+  );
+  const [tab, setTab] = useState<Tab>(
+      launch === "map" || launch === "revision" || launch === "notes"
+        ? launch
+        : "chat",
+    ),
     [compact, collapse] = useState(false),
     [showReader, show] = useState(false);
   const [page, setPage] = useState(1),
@@ -214,7 +238,7 @@ export default function Studio({ paper, initial, start, exit }: Props) {
   const docRef = useRef(paper.id);
   const revision = useRef(0);
   const latestBook = useRef(empty);
-  const [conversation] = useState(
+  const [conversation, setConversation] = useState(
     () => initial[0]?.conversation || crypto.randomUUID(),
   );
   const ids = book.others.filter((id) => docs.some((d) => d.id === id));
@@ -236,26 +260,30 @@ export default function Studio({ paper, initial, start, exit }: Props) {
       go(source.passages[start].page);
     }
   }
-  function change(patch: Partial<Book>) {
-    const next = { ...latestBook.current, ...patch };
-    latestBook.current = next;
-    const currentRevision = ++revision.current;
-    update(next);
-    setSaved("Saving…");
-    set("anvyrith:" + paper.id, next)
-      .then(() => {
-        if (revision.current === currentRevision)
-          setSaved(profile.id ? "Saved in cloud" : "Saved on device");
-      })
-      .catch(() => {
-        if (revision.current === currentRevision) {
-          setSaved("Not saved");
-          toast.error(
-            "Could not save changes. Retry in Notes or export a copy.",
-          );
-        }
-      });
-  }
+  const change = useCallback(
+    (patch: Partial<Book>, notify = false) => {
+      const next = { ...latestBook.current, ...patch };
+      latestBook.current = next;
+      const currentRevision = ++revision.current;
+      update(next);
+      setSaved("Saving…");
+      set("anvyrith:" + paper.id, next)
+        .then(() => {
+          if (notify) toast.success("Saved to evidence board");
+          if (revision.current === currentRevision)
+            setSaved(profile.id ? "Saved in cloud" : "Saved on device");
+        })
+        .catch(() => {
+          if (revision.current === currentRevision) {
+            setSaved("Not saved");
+            toast.error(
+              "Could not save changes. Retry in Notes or export a copy.",
+            );
+          }
+        });
+    },
+    [paper.id, profile.id],
+  );
   useEffect(() => {
     let stop = false;
     Promise.all([readPaper(paper.id), get<Book>("anvyrith:" + paper.id)])
@@ -263,6 +291,8 @@ export default function Studio({ paper, initial, start, exit }: Props) {
         if (stop) return;
         if (!p) throw Error("Document removed from this browser.");
         latestBook.current = b || empty;
+        const deck = studyPassages(p.passages, 40).map((row) => row.chunk_id);
+        if (JSON.stringify(deck) !== JSON.stringify(b?.deck)) change({ deck });
         update(latestBook.current);
         setSource(p);
         let lastPage = p.passages[0].page;
@@ -288,10 +318,11 @@ export default function Studio({ paper, initial, start, exit }: Props) {
       stop = true;
       window.speechSynthesis?.cancel();
     };
-  }, [paper.id, profile.id]);
+  }, [paper.id, profile.id, change]);
   useEffect(() => {
     if (!source || otherSource || source.id !== paper.id) return;
     try {
+      localStorage.setItem("av-recent:" + (profile.id || "guest"), paper.id);
       localStorage.setItem(
         "av-position:" + (profile.id || "guest") + ":" + paper.id,
         String(page),
@@ -303,6 +334,7 @@ export default function Studio({ paper, initial, start, exit }: Props) {
   useEffect(() => {
     if (initial.length) {
       setTurns(initial);
+      if (initial[0]?.conversation) setConversation(initial[0].conversation);
       setScope(chapterNumber(initial.at(-1)?.chapter || ""));
     }
   }, [initial]);
@@ -315,28 +347,170 @@ export default function Studio({ paper, initial, start, exit }: Props) {
   }, [turns, tab]);
   function select(t: Tab) {
     cardView(false);
+    reviewMistakes(false);
+    backRef.current = null;
     setTab(t);
     show(false);
     setError("");
     if (t === "chat") setTask("chat");
   }
   function go(n: number) {
+    offset(undefined);
     setPage(n);
     focusOn("");
     focusQuote("");
   }
-  async function jump(c: Passage, excerpt = "") {
+  async function jump(c: Passage, excerpt = "", at?: number) {
+    const origin = {
+      button: document.activeElement as HTMLElement | null,
+      top: scroll.current?.scrollTop || 0,
+    };
+    const signal = workspaceSignal();
     const target = c.doc_id || paper.id;
     const p = target === paper.id ? source : await readPaper(target);
     if (!p) {
       toast.error("Source has been removed.");
       return;
     }
+    if (signal.aborted) return;
+    backRef.current = origin;
+    offset(at);
     openOther(target === paper.id ? undefined : p);
     setPage(c.page);
     focusOn(c.chunk_id);
     focusQuote(excerpt);
     show(true);
+  }
+  function backToAnswer() {
+    const origin = backRef.current;
+    show(false);
+    requestAnimationFrame(() => {
+      if (origin) {
+        if (scroll.current) scroll.current.scrollTop = origin.top;
+        origin.button?.focus({ preventScroll: true });
+      }
+    });
+  }
+  const linkedIds = ids.join(",");
+  useEffect(() => {
+    let live = true;
+    if (!linkedIds) {
+      setLinked([]);
+      return;
+    }
+    Promise.all(
+      linkedIds
+        .split(",")
+        .map(async (id) => (await get<Book>("anvyrith:" + id))?.evidence || []),
+    )
+      .then((x) => {
+        if (live) setLinked(x.flat());
+      })
+      .catch(() => {
+        if (live) toast.error("Could not load linked evidence.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [linkedIds]);
+  useEffect(() => {
+    if (!source) return;
+    const u = new URL(location.href);
+    if (u.searchParams.get("start") === "1") {
+      u.searchParams.delete("start");
+      history.replaceState(history.state, "", u);
+      if (matchMedia("(min-width: 901px)").matches)
+        composer.current?.focus({ preventScroll: true });
+    }
+  }, [source]);
+  const papers = [paper, ...docs.filter((d) => ids.includes(d.id))];
+  const pins = [
+    ...(book.evidence || []),
+    ...linked.filter((p) => ids.includes(p.doc)),
+  ];
+  function writePin(pin: Pin, remove = false, notify = false) {
+    const apply = (rows: Pin[]) =>
+      remove
+        ? rows.filter((p) => p.id !== pin.id)
+        : rows.some((p) => p.id === pin.id)
+          ? rows.map((p) => (p.id === pin.id ? pin : p))
+          : [pin, ...rows.filter((p) => !samePin(p, pin))];
+    if (pin.doc === paper.id) {
+      change({ evidence: apply(latestBook.current.evidence || []) }, notify);
+    } else if (ids.includes(pin.doc)) {
+      setLinked((old) => apply(old));
+      void patchBook<Book>("anvyrith:" + pin.doc, (b) => ({
+        ...(b || empty),
+        evidence: apply(b?.evidence || []),
+      }))
+        .then(() => {
+          if (notify) toast.success("Saved to evidence board");
+        })
+        .catch(() =>
+          toast.error(
+            "Could not save linked evidence. Reopen the source to retry.",
+          ),
+        );
+    } else toast.error("Link this paper in Project & sources first.");
+  }
+  async function savePin(
+    c: Passage,
+    quote: string,
+    question: string,
+    at?: number,
+  ) {
+    const signal = workspaceSignal();
+    try {
+      const id = c.doc_id || paper.id;
+      const doc = id === paper.id ? source : await readPaper(id);
+      signal.throwIfAborted();
+      const row = doc?.passages.find(
+        (r) => r.page === c.page && r.chunk_id === c.chunk_id,
+      );
+      if (!row)
+        throw Error(
+          "This passage is unavailable. Open the original text and select evidence.",
+        );
+      const pin = makePin(row, id, quote, question, at);
+      if (
+        new Blob([JSON.stringify(pins.filter((p) => p.doc === id).concat(pin))])
+          .size > 1500000
+      )
+        throw Error(
+          "Evidence board full. Export and remove older excerpts first.",
+        );
+      if (pins.some((p) => samePin(p, pin))) {
+        toast.message("Already on the evidence board");
+        return;
+      }
+      writePin(pin, false, true);
+    } catch (e) {
+      if (!signal.aborted) toast.error((e as Error).message);
+    }
+  }
+  async function openPin(pin: Pin) {
+    try {
+      const signal = workspaceSignal();
+      const doc = pin.doc === paper.id ? source : await readPaper(pin.doc);
+      signal.throwIfAborted();
+      const match = doc && anchor(doc.passages, pin);
+      if (!match) {
+        toast.error("This source has changed or been removed.");
+        return;
+      }
+      await jump({ ...match.row, doc_id: pin.doc }, pin.quote, match.start);
+    } catch {
+      toast.error("Could not open this source.");
+    }
+  }
+  function exactQuote(e: Entry, c: Passage) {
+    const i = e.citations?.indexOf(c) ?? -1;
+    const part = e.answer
+      .split("[S" + (i + 1) + "]")[0]
+      .split(/\[S\d+\]/)
+      .at(-1)
+      ?.trim();
+    return part && c.text_snippet.includes(part) ? part : c.text_snippet;
   }
   function add(s: string) {
     change({ notes: [book.notes, s].filter(Boolean).join("\n\n") });
@@ -905,6 +1079,10 @@ export default function Studio({ paper, initial, start, exit }: Props) {
             }),
           );
           citations = used.map((i) => candidates[i - 1]);
+          if (job === "compare" && !citations.length)
+            throw Error(
+              "No supporting passages were cited. Check the comparison manually.",
+            );
           if (web.length && !citations.some((c) => c?.web))
             throw Error("No cited web evidence");
         } catch (err) {
@@ -1091,8 +1269,12 @@ export default function Studio({ paper, initial, start, exit }: Props) {
         <button onClick={() => show(true)} aria-pressed={showReader}>
           Reader
         </button>
-        <button aria-pressed={!showReader} onClick={() => show(false)}>
-          Workspace
+        <button aria-pressed={!showReader} onClick={backToAnswer}>
+          {showReader && backRef.current
+            ? tab === "chat"
+              ? "Back to answer"
+              : "Back to " + tab
+            : "Workspace"}
         </button>
       </div>
       <div className="studio-grid">
@@ -1141,6 +1323,20 @@ export default function Studio({ paper, initial, start, exit }: Props) {
             go={go}
             focus={focus}
             quote={quote}
+            focusOffset={focusOffset}
+            saveEvidence={(clip) =>
+              void savePin(
+                {
+                  page: clip.page,
+                  chunk_id: clip.chunk,
+                  text_snippet: clip.quote,
+                  doc_id: current.id,
+                },
+                clip.quote,
+                active?.question || "",
+                clip.start,
+              )
+            }
             generative={mode}
             discuss={(clip) => {
               if (!mode) {
@@ -1401,23 +1597,10 @@ export default function Studio({ paper, initial, start, exit }: Props) {
                       ai={
                         !!e.model?.match(/gemini|OpenRouter|Browser AI|Ollama/)
                       }
-                      jump={(c) => {
-                        const i = e.citations?.indexOf(c) ?? -1;
-                        const part =
-                          i < 0
-                            ? ""
-                            : e.answer
-                                .split("[S" + (i + 1) + "]")[0]
-                                .split(/\[S\d+\]/)
-                                .at(-1)
-                                ?.trim() || "";
-                        void jump(
-                          c,
-                          part && c.text_snippet.includes(part)
-                            ? part
-                            : c.text_snippet,
-                        );
-                      }}
+                      jump={(c) => void jump(c, exactQuote(e, c))}
+                      saveEvidence={(c) =>
+                        void savePin(c, exactQuote(e, c), e.question)
+                      }
                     />
                     {e === active &&
                       !busy &&
@@ -1546,6 +1729,23 @@ export default function Studio({ paper, initial, start, exit }: Props) {
                 rows={study || source.passages}
                 go={jump}
                 done={book.quiz || []}
+                missed={book.missed || []}
+                miss={(id) =>
+                  change({
+                    missed: [...new Set([...(book.missed || []), id])],
+                    quiz: (book.quiz || []).filter((x) => x !== id),
+                    done: book.done.filter((x) => x !== id),
+                    schedule: {
+                      ...book.schedule,
+                      [id]: { due: Date.now(), interval: 0 },
+                    },
+                  })
+                }
+                review={() => {
+                  chooseScope(undefined);
+                  select("revision");
+                  reviewMistakes(true);
+                }}
                 change={(quiz) => change({ quiz })}
               />
             )}
@@ -1553,9 +1753,12 @@ export default function Studio({ paper, initial, start, exit }: Props) {
               <Revision
                 filename={source.filename}
                 schedule={book.schedule}
+                missed={book.missed}
+                onlyMistakes={mistakes}
+                startReview={launch === "revision"}
                 scheduleChange={(schedule, done) => change({ schedule, done })}
                 initialCards={cards}
-                key={String(cards) + ":" + scope}
+                key={String(cards) + ":" + scope + ":" + mistakes}
                 unit={locationLabel(source.filename, true)}
                 rows={study || source.passages}
                 done={book.done}
@@ -1584,6 +1787,12 @@ export default function Studio({ paper, initial, start, exit }: Props) {
                     <button onClick={() => change({})}>Retry save</button>
                   )}
                 </div>
+                <Board
+                  papers={papers}
+                  pins={pins}
+                  jump={openPin}
+                  edit={writePin}
+                />
                 <textarea
                   className="pad"
                   aria-label="Document notes"
@@ -1675,6 +1884,15 @@ export default function Studio({ paper, initial, start, exit }: Props) {
             {tab === "research" && (
               <>
                 <h2>Research tools</h2>
+                <Comparison
+                  papers={papers}
+                  pins={pins}
+                  matrix={book.matrix || {}}
+                  change={(matrix) => change({ matrix })}
+                  jump={openPin}
+                  choose={() => toggle(true)}
+                  assist={mode ? (q) => void run("compare", q) : undefined}
+                />
                 <p className="muted">
                   Use the source picker to add documents. Check proposed gaps
                   and hypotheses against the original studies.
@@ -1983,7 +2201,7 @@ export default function Studio({ paper, initial, start, exit }: Props) {
                       ? "Personal AI · OpenRouter · free only"
                       : "Guest AI · Gemini · shared free quota") +
                       " · Avoid private data."
-                  : "On-device text search · no AI generation"}
+                  : "On device · Exact excerpts, no AI generation"}
               </small>
             </form>
           )}
@@ -2122,7 +2340,7 @@ export default function Studio({ paper, initial, start, exit }: Props) {
             className="chip"
             onClick={() => {
               pendingRequest(null);
-              setMode(false);
+              choose("");
             }}
           >
             Stay on device

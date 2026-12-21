@@ -5,12 +5,38 @@ export function rephraseFollowUp(q: string) {
 }
 export function intent(q: string) {
   if (rephraseFollowUp(q)) return "chat";
-  const s = q.toLowerCase();
-  if (/\b(mind[ -]?map|concept (map|graph)|knowledge graph)\b|माइंड मैप/.test(s))
-    return "map";
-  if (/\b(flash[ -]?cards?)\b|फ्लैशकार्ड/.test(s)) return "cards";
-  if (/\b(mcqs?|quiz|quizzes)\b|क्विज/.test(s)) return "quiz";
-  if (/\brevision[ -]?charts?\b|रिवीजन चार्ट/.test(s)) return "revision";
+  const s = q
+    .toLowerCase()
+    .trim()
+    .replace(/[.!?]+$/, "");
+  // A tool name can be the subject of the research itself.
+  const command =
+    /^(?:(?:please|can you|could you|will you|please can you)\s+)*(?:make|generate|create|draft|prepare|start|open|build|give|show(?: me)? (?:a |the )?(?=quiz|flashcards?|concept map)|draw|design|turn|take|i (?:need|want)|quiz me(?:$| on | about | from ))\b/.test(
+      s,
+    ) ||
+    /(?:^|\s)(?:bana(?:o| do| de)?|karo|kholo|बना[ओए]?|खोलो)(?:\s|$)/u.test(
+      s,
+    ) ||
+    /^(?:practice |quick )?(?:quizzes|quiz|mcqs?|flash[ -]?cards?|mind[ -]?map|concept (?:map|graph)|knowledge graph|revision[ -]?charts?|क्विज|फ्लैशकार्ड|माइंड मैप|रिवीजन चार्ट)(?:$| (?:for|on|from) )/.test(
+      s,
+    );
+  const tool =
+    /\b(mind[ -]?map|concept (map|graph)|knowledge graph)\b|माइंड मैप/.test(s)
+      ? "map"
+      : /\bflash[ -]?cards?\b|फ्लैशकार्ड/.test(s)
+        ? "cards"
+        : /\b(mcqs?|quiz|quizzes)\b|क्विज/.test(s)
+          ? "quiz"
+          : /\brevision[ -]?charts?\b|रिवीजन चार्ट/.test(s)
+            ? "revision"
+            : null;
+  if (tool)
+    return command &&
+      !/^(?:show|give) (?:me )?(?:the )?(?:scores?|results?|findings?)\b/.test(
+        s,
+      )
+      ? tool
+      : "chat";
   if (
     /\b(diagram|graph|chart|figure|equation)\b/.test(s) &&
     /describe|explain|interpret|समझा/.test(s)
@@ -27,7 +53,12 @@ export function intent(q: string) {
     )
   )
     return "sheet";
-  if (/\bcompare\b|comparison table|तुलना/.test(s)) return "compare";
+  if (/\bcompare\b|comparison table|तुलना/.test(s))
+    return /\b(?:papers|articles|documents|files|pdfs|sources|studies)\b|both pdf|दस्तावेज़ों/.test(
+      s,
+    )
+      ? "compare"
+      : "chat";
   if (/literature review/.test(s)) return "review";
   if (/research report/.test(s)) return "report";
   if (

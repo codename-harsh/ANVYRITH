@@ -25,6 +25,9 @@ import { useMotion } from "@/components/motion";
 import "./landing.css";
 import "./sample.css";
 import "./flight.css";
+import "./voyage.css";
+import { useStartPDF } from "@/components/start-pdf";
+import { useJourney, PassageFlight } from "@/components/journey";
 
 const tools = [
   {
@@ -106,6 +109,24 @@ function ToolIllustration({ tool }: { tool: (typeof tools)[number] }) {
   const Icon = tool.icon;
   let content;
   switch (Icon) {
+    case NotebookPen:
+    case Quote:
+      content = (
+        <div
+          className={"mini-paper " + (Icon === NotebookPen ? "note-paper" : "")}
+        >
+          <small>
+            {Icon === NotebookPen ? "Saved note · " : ""}Alpine Lakes.pdf　/　p.
+            1
+          </small>
+          <p>
+            Glaciers grind rock into fine particles called{" "}
+            <mark>glacial flour</mark>.
+          </p>
+          <Icon size={19} />
+        </div>
+      );
+      break;
     case AudioLines:
       content = (
         <div className="waveform">
@@ -248,6 +269,24 @@ function Recall() {
 }
 function Tour() {
   const [selected, select] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const manual = useRef(false);
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const node = track.current!;
+    const step = (e: Event) => {
+      const beat = (e as CustomEvent<number>).detail;
+      if (beat < 0) {
+        manual.current = false;
+        return;
+      }
+      if (manual.current || node.contains(document.activeElement)) return;
+      setStage(beat);
+      select([0, 4, 6][beat]);
+    };
+    node.addEventListener("step", step);
+    return () => node.removeEventListener("step", step);
+  }, []);
   const { heading, text, href, action } = tools[selected];
   return (
     <section className="av-tools" id="tools" aria-label="Research tools">
@@ -257,35 +296,67 @@ function Tour() {
           One source. <em>Many ways in.</em>
         </h2>
       </div>
-      <div className="tool-strip story" role="group" aria-label="Explore tools">
-        {tools.map(({ label }, i) => (
-          <button
-            key={label}
-            aria-label={label}
-            aria-pressed={selected === i}
-            onClick={() => select(i)}
+      <div className="tour-track" ref={track}>
+        <div className="tour-stage">
+          <div className="tour-phases">
+            {["Ask", "Verify", "Review"].map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={stage === i}
+                onClick={() => {
+                  manual.current = true;
+                  setStage(i);
+                  select([0, 4, 6][i]);
+                }}
+              >
+                0{i + 1}　{name}
+              </button>
+            ))}
+          </div>
+          <div
+            className="tool-strip story"
+            role="group"
+            aria-label="Explore tools"
           >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="av-panels story">
-        <div className="tour-card" aria-live="polite">
-          <ToolIllustration tool={tools[selected]} key={selected} />
-          <div key={heading}>
-            <h3>{heading}</h3>
-            <p>{text}</p>
-            {href.startsWith("#") ? (
-              <a href={href}>
-                {action}
-                <ArrowRight size={16} />
-              </a>
-            ) : (
-              <Link href={href}>
-                {action}
-                <ArrowRight size={16} />
-              </Link>
-            )}
+            {tools.map(({ label }, i) => (
+              <button
+                key={label}
+                aria-label={label}
+                aria-pressed={selected === i}
+                onClick={() => {
+                  manual.current = true;
+                  setStage(i === 6 ? 2 : i === 4 ? 1 : 0);
+                  select(i);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="av-panels story">
+            <div
+              className="tour-card"
+              onClick={() => {
+                manual.current = true;
+              }}
+            >
+              <ToolIllustration tool={tools[selected]} key={selected} />
+              <div key={heading}>
+                <h3>{heading}</h3>
+                <p>{text}</p>
+                {href.startsWith("#") ? (
+                  <a href={href}>
+                    {action}
+                    <ArrowRight size={16} />
+                  </a>
+                ) : (
+                  <Link href={href}>
+                    {action}
+                    <ArrowRight size={16} />
+                  </Link>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -335,17 +406,10 @@ function Tour() {
     </section>
   );
 }
-function Roll({ children }: { children: string }) {
-  return (
-    <span className="av-roll">
-      <span>{children}</span>
-      <span aria-hidden>{children}</span>
-    </span>
-  );
-}
-
 export default function Home() {
   const ref = useRef<HTMLDivElement>(null);
+  const start = useStartPDF();
+  useJourney(ref);
   const { playing, gentle } = useMotion();
   useEffect(() => {
     const root = ref.current!;
@@ -357,11 +421,6 @@ export default function Home() {
       "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
     );
     let frame = 0;
-    let magnet: HTMLElement | null = null;
-    const release = () => {
-      magnet?.style.removeProperty("translate");
-      magnet = null;
-    };
     const move = (e: PointerEvent) => {
       if (
         !motion.matches ||
@@ -374,19 +433,14 @@ export default function Home() {
         root.style.setProperty("--lean", String(e.clientX / innerWidth - 0.5));
         root.style.setProperty("--lift", String(e.clientY / innerHeight - 0.5));
         const el = (e.target as Element).closest<HTMLElement>(
-          ".tour-card,.magnet",
+          ".tour-card,.lens-cta,.lens-try,.shelf-art",
         );
-        if (magnet !== el) release();
         if (el) {
           const b = el.getBoundingClientRect();
-          if (el.classList.contains("magnet")) {
-            magnet = el;
-            el.style.translate =
-              (e.clientX - b.left - b.width / 2) * 0.11 +
-              "px " +
-              (e.clientY - b.top - b.height / 2) * 0.18 +
-              "px";
-          }
+          el.style.setProperty(
+            "--tilt",
+            ((e.clientX - b.left) / b.width - 0.5) * 8 + "deg",
+          );
           el.style.setProperty("--x", e.clientX - b.left + "px");
           el.style.setProperty("--y", e.clientY - b.top + "px");
         }
@@ -404,31 +458,33 @@ export default function Home() {
     );
     root.querySelectorAll(".story").forEach((el) => io.observe(el));
     root.addEventListener("pointermove", move);
-    root.addEventListener("pointerleave", release);
+
     return () => {
-      release();
-      root.removeEventListener("pointerleave", release);
       io.disconnect();
       cancelAnimationFrame(frame);
       root.removeEventListener("pointermove", move);
     };
   }, [playing, gentle]);
   return (
-    <div className="landing" ref={ref} data-paused={!playing || gentle}>
-      <Flight />
+    <div
+      className="landing"
+      {...start.drop}
+      ref={ref}
+      data-paused={!playing || gentle}
+    >
+      {start.ui}
+      <PassageFlight />
+      <Flight button={start.button} storage={start.storage} />
       <SampleLab />
       <Tour />
       <section className="story end-av">
         <h2>
           Start with <em>a question.</em>
         </h2>
-        <Link href="/chat" className="magnet">
-          <Roll>Open the studio</Roll>
-          <ArrowRight size={17} />
-        </Link>
+        {start.button}
+        <small>PDF up to 25 MB · {start.storage}</small>
       </section>
       <div className="lens-signature" aria-hidden>
-        <span>ANVYRITH</span>
         <span>ANVYRITH</span>
       </div>
     </div>

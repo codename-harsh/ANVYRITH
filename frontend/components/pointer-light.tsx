@@ -132,7 +132,7 @@ export function PointerLight() {
     const quiet = (e: PointerEvent) =>
       !(e.target instanceof Element) ||
       !!e.target.closest(
-        "input,textarea,select,[contenteditable],.reader,.editor-av,article p,dialog,.studio-grid,.lab-reader",
+        "input,textarea,select,form,.lab-layout,.studio,.lab-reader,article,.lens-intro p,[contenteditable],.reader,.editor-av,article p,dialog,.studio-grid",
       );
     const onLight = (e: PointerEvent) =>
       e.target instanceof Element &&

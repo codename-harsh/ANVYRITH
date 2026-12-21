@@ -23,6 +23,9 @@ import { readPaper } from "@/lib/library";
 
 export function Revision({
   initialCards = false,
+  missed = [],
+  onlyMistakes = false,
+  startReview = false,
   filename,
   schedule = {},
   scheduleChange,
@@ -37,6 +40,9 @@ export function Revision({
   unit: string;
   go: (p: Passage) => void;
   initialCards?: boolean;
+  missed?: string[];
+  onlyMistakes?: boolean;
+  startReview?: boolean;
   filename: string;
   schedule?: Schedule;
   scheduleChange: (s: Schedule, ids: string[]) => void;
@@ -47,8 +53,21 @@ export function Revision({
   const [index, setIndex] = useState(0),
     [reveal, setReveal] = useState(false),
     [cards, setCards] = useState(initialCards);
-  const topics = useMemo(() => studyPassages(rows, 40).map(flashcard), [rows]);
-  const [review, reviewing] = useState(false);
+  const topics = useMemo(() => {
+    const deck = studyPassages(rows, 40);
+    const extra = rows.filter((r) => missed.includes(r.chunk_id));
+    return (
+      onlyMistakes
+        ? extra
+        : [
+            ...deck,
+            ...extra.filter(
+              (r) => !deck.some((p) => p.chunk_id === r.chunk_id),
+            ),
+          ]
+    ).map(flashcard);
+  }, [rows, missed, onlyMistakes]);
+  const [review, reviewing] = useState(onlyMistakes || startReview);
   const [now, clock] = useState(() => Date.now());
   const ids = topics.map((t) => t.p.chunk_id);
   const due = dueCards(ids, schedule, now);
@@ -98,7 +117,7 @@ export function Revision({
   return (
     <>
       <div className="bar">
-        <h2>Revision chart</h2>
+        <h2>{onlyMistakes ? "Review mistakes" : "Revision chart"}</h2>
         <button
           onClick={() => {
             reviewing(false);
@@ -153,9 +172,11 @@ export function Revision({
                 {schedule[active.p.chunk_id] ? "Scheduled review" : "New card"}
               </small>
               <p dir="auto">{reveal ? active.idea : active.quiz}</p>
-              <button className="review-source" onClick={() => go(active.p)}>
-                View source · {unit} {active.p.page}
-              </button>
+              {(!onlyMistakes || reveal) && (
+                <button className="review-source" onClick={() => go(active.p)}>
+                  View source · {unit} {active.p.page}
+                </button>
+              )}
               {reveal ? (
                 <>
                   <h3>How well did you remember?</h3>

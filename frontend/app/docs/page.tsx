@@ -1,4 +1,5 @@
 "use client";
+import { Resume } from "@/components/resume";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -102,6 +103,7 @@ export default function Docs() {
           <Plus size={17} /> Add file
         </Link>
       </div>
+      {!ai && !filter && <Resume />}
       {!!docs.length && (
         <div className="collection-bar">
           <strong>

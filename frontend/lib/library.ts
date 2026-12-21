@@ -3,8 +3,17 @@ import {
   set as localSet,
   del as localDel,
   values,
+  keys,
 } from "idb-keyval";
-import { get, set, del, update, identity, request } from "./store";
+import {
+  get,
+  set,
+  del,
+  update,
+  identity,
+  request,
+  workspaceSignal,
+} from "./store";
 import { papers, guestHistoryKey, historyKey } from "./workspace-keys";
 
 export type Passage = {
@@ -123,11 +132,31 @@ export async function migrateGuest() {
       ].slice(0, 60),
     );
 }
+// Keep the cold-start list small even when guest PDFs contain many pages.
+// Backfill metadata lazily for documents created before this index existed.
+async function guestFiles() {
+  const store = await papers();
+  const ids = await keys<string>(store);
+  const rows = await Promise.all(
+    ids.map(async (id) => {
+      const index = "av-meta:" + id;
+      const cached = await localGet<Paper>(index);
+      if (cached) return cached;
+      const file = await localGet<LocalPaper>(id, store);
+      if (!file) return;
+      const { filename, status, n_chunks, uploaded_at } = file;
+      const meta = { id, filename, status, n_chunks, uploaded_at };
+      await localSet(index, meta).catch(() => {});
+      return meta;
+    }),
+  );
+  return rows.filter((r): r is Paper => !!r);
+}
 export const localDocs = async () =>
   (
     await Promise.all(
       (guest()
-        ? await values<LocalPaper>(await papers())
+        ? await guestFiles()
         : ((await (await request("list")).json()) as Metadata[])
       ).map(async ({ id, filename, status, n_chunks, uploaded_at }) => ({
         project: (await get<{ project: string }>("anvyrith:" + id))?.project,
@@ -148,8 +177,16 @@ export const updateLogs = async (
 export const logEntry = (entry: Entry) =>
   updateLogs((old) => [entry, ...(old ?? [])].slice(0, 60));
 export async function removePaper(id: string) {
-  if (guest()) await localDel(id, await papers());
-  else {
+  const owner = identity();
+  try {
+    localStorage.removeItem("av-position:" + owner + ":" + id);
+    if (localStorage.getItem("av-recent:" + owner) === id)
+      localStorage.removeItem("av-recent:" + owner);
+  } catch {}
+  if (guest()) {
+    await localDel(id, await papers());
+    await localDel("av-meta:" + id);
+  } else {
     const meta = await get<Metadata>("doc:" + id);
     for (let i = 0; i < Math.min(meta?.parts || 0, 15); i++)
       await request("file:" + id + "-" + i, "DELETE");
@@ -170,6 +207,7 @@ export async function indexPDF(
   progress: (s: string) => void,
   annotations: string[] = [],
 ) {
+  const session = workspaceSignal();
   if (!file.size || file.size > 25 * 1024 * 1024)
     throw Error("Choose a non-empty file up to 25 MB.");
   const bytes = await file.arrayBuffer();
@@ -177,6 +215,7 @@ export async function indexPDF(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     (n) => n.toString(16).padStart(2, "0"),
   ).join("");
+  session.throwIfAborted();
   if (await storedPaper(id)) return id;
   const { parsePDF, fromText, office } = await import("./imports");
   const ext = file.name.split(".").pop()?.toLowerCase();
@@ -200,7 +239,17 @@ export async function indexPDF(
     uploaded_at: new Date().toISOString(),
     status: "complete",
   };
-  if (guest()) await localSet(id, record, await papers());
-  else await saveCloud(record);
+  session.throwIfAborted();
+  if (guest()) {
+    await localSet(id, record, await papers());
+    const { filename, status, n_chunks, uploaded_at } = record;
+    await localSet("av-meta:" + id, {
+      id,
+      filename,
+      status,
+      n_chunks,
+      uploaded_at,
+    }).catch(() => {});
+  } else await saveCloud(record);
   return id;
 }

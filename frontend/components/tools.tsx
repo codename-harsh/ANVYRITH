@@ -7,11 +7,17 @@ import { localLogs, type Passage, type Paper, type Entry } from "@/lib/library";
 import { download } from "@/lib/outputs";
 import { toast } from "sonner";
 export function Quiz({
+  missed,
+  miss,
+  review,
   rows,
   go,
   done,
   change,
 }: {
+  missed: string[];
+  miss: (id: string) => void;
+  review: () => void;
   rows: Passage[];
   go: (p: Passage) => void;
   done: string[];
@@ -32,6 +38,11 @@ export function Quiz({
   return (
     <>
       <h2>Practice quiz</h2>
+      {!!missed.length && (
+        <button className="chip" onClick={review}>
+          Review mistakes · {missed.length}
+        </button>
+      )}
       <small>
         Choose the missing term from the source.{" "}
         {qs.filter((q) => done.includes(q.row.chunk_id)).length} of {qs.length}{" "}
@@ -84,6 +95,7 @@ export function Quiz({
   );
   function choose(i: number, s: string, key: string, id: string) {
     set({ ...answers, [i]: s });
+    if (s !== key) miss(id);
     if (s === key && !done.includes(id)) change([...done, id]);
   }
 }

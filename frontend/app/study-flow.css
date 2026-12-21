@@ -1,0 +1,295 @@
+.workspace .return-row,
+.studio .pin-board,
+.studio .pin {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--wash);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+.workspace .return-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px auto;
+  width: 100%;
+  text-align: left;
+}
+.workspace .return-row > div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+.workspace .return-row strong,
+.workspace .return-row p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  font-size: 15px;
+}
+.workspace .return-row small,
+.workspace .return-row > svg {
+  color: var(--lav);
+}
+.workspace .return-row p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.workspace .return-row .chip {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 50px;
+  padding: 0 15px;
+  background: var(--lav);
+  color: var(--base);
+  min-height: 44px;
+}
+.studio .pin-board {
+  margin: 14px 0;
+}
+.studio .pin-board p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.studio .pin-controls,
+.studio .evidence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.studio .pin-board :is(input:not([type="checkbox"]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  color: var(--fg);
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--base);
+  min-height: 42px;
+}
+.studio .pin-board textarea {
+  min-height: 66px;
+  resize: vertical;
+}
+.studio .pin-board h3 {
+  margin-top: 0;
+  font-size: 19px;
+}
+.studio .pin-board button,
+.studio .evidence-actions button {
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 9px 12px;
+  min-height: 40px;
+  white-space: normal;
+  text-align: left;
+}
+.studio .pin-board button[aria-pressed="true"],
+.studio .evidence-actions button:hover {
+  background: var(--lav);
+  color: var(--base);
+}
+.studio .pin {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio .pin label {
+  display: flex;
+  gap: 8px;
+}
+.studio .pin blockquote,
+.reader .pdf-match {
+  border-left: 2px solid var(--lav);
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--wash);
+  margin: 0;
+  white-space: pre-wrap;
+}
+.reader .pdf-match {
+  max-height: 140px;
+  overflow: auto;
+  color: var(--fg);
+  background: var(--base);
+}
+.studio .paper-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(218px, 100%), 1fr));
+  gap: 8px;
+}
+.studio .reader .bottom {
+  flex-wrap: wrap;
+}
+.studio .reader .bottom:has(.ask-selection) small {
+  display: none;
+}
+.studio .reader .bottom:has(.ask-selection) button {
+  padding: 5px;
+  min-height: 42px;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .scene.workspace:has(.studio) .mast {
+    display: none;
+  }
+  .scene.workspace .studio:not(.fullscreen-av) {
+    height: calc(100dvh - 12px);
+    margin: 6px auto;
+  }
+  .studio .reader .bottom:has(.ask-selection) svg {
+    display: none;
+  }
+  .studio .reader .bottom:has(.ask-selection) {
+    justify-content: space-between;
+  }
+  .studio .work .askbox textarea {
+    font-size: 16px;
+  }
+  .studio .mobiletabs button,
+  .studio .pin-board button,
+  .studio .evidence-actions button {
+    min-height: 44px;
+  }
+  .workspace .return-row {
+    gap: 9px;
+    padding: 12px;
+  }
+  .workspace .return-row > svg {
+    display: none;
+  }
+  .workspace .return-row .chip {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-motion="on"] main:not(:has(.studio)) {
+    animation: page-settle 0.18s ease-out;
+  }
+  @keyframes page-settle {
+    from {
+      opacity: 0.76;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+.studio .pin-board input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: 0;
+  accent-color: var(--lav);
+}
+.studio .pin-board label {
+  align-items: center;
+}
+.studio .pin-board blockquote {
+  max-height: 15em;
+  overflow: auto;
+}
+.workspace .resume-list > .return-row {
+  display: flex;
+  justify-content: initial;
+}
+.workspace .resume-list > .return-row .chip {
+  flex: 0 0 auto;
+}
+.workspace .resume-list > .return-row > div {
+  display: grid;
+}
+
+.studio dialog[aria-label="Comparison table"] {
+  width: min(1240px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  color: var(--fg);
+  background: var(--layer);
+}
+.matrix-grid {
+  max-height: 65dvh;
+  overflow: auto;
+  margin: 14px 0;
+}
+.matrix-grid table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 14px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  min-width: 700px;
+}
+.matrix-grid th,
+.matrix-grid td {
+  min-width: 0;
+  text-align: left;
+  vertical-align: top;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.matrix-grid th {
+  color: var(--lav);
+  background: var(--layer);
+}
+.matrix-grid th:first-child {
+  width: 120px;
+}
+.matrix-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.matrix-grid small {
+  display: block;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.studio .matrix-grid td button {
+  border: 0;
+  padding: 8px 0;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.matrix-grid strong {
+  color: var(--lav);
+}
+@media (max-width: 760px) {
+  .studio .matrix-grid :is(table, tbody, tr, th, td) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .matrix-grid thead {
+    display: none;
+  }
+  .matrix-grid td:before {
+    content: attr(data-doc);
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .matrix-grid tr {
+    margin-bottom: 22px;
+  }
+}
