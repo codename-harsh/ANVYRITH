@@ -1,3 +1,4 @@
+import { boundedText } from "@/lib/request-body";
 import { NextRequest, NextResponse } from "next/server";
 import { startLink } from "@/lib/openrouter-link";
 import { GET as openRouterCallback } from "./openrouter/route";
@@ -110,7 +111,10 @@ export async function POST(req: NextRequest) {
     }
     if (
       action === "delete" &&
-      (await req.formData()).get("confirm") === "DELETE"
+      req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ===
+        "application/x-www-form-urlencoded" &&
+      new URLSearchParams(await boundedText(req, 1024)).get("confirm") ===
+        "DELETE"
     ) {
       const files = db.storage.from("research");
       for (;;) {

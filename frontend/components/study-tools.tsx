@@ -10,10 +10,22 @@ import {
   changes,
 } from "@/lib/research";
 import { toast } from "sonner";
+import {
+  grade,
+  dueCards,
+  deckText,
+  type Schedule,
+  type Grades,
+} from "@/lib/review";
+import { Download, CalendarClock } from "lucide-react";
+import { save as saveFile } from "@/lib/outputs";
 import { readPaper } from "@/lib/library";
 
 export function Revision({
   initialCards = false,
+  filename,
+  schedule = {},
+  scheduleChange,
   rows,
   unit,
   go,
@@ -25,6 +37,9 @@ export function Revision({
   unit: string;
   go: (p: Passage) => void;
   initialCards?: boolean;
+  filename: string;
+  schedule?: Schedule;
+  scheduleChange: (s: Schedule, ids: string[]) => void;
   done: string[];
   setDone: (d: string[]) => void;
   save: (s: string) => void;
@@ -33,7 +48,42 @@ export function Revision({
     [reveal, setReveal] = useState(false),
     [cards, setCards] = useState(initialCards);
   const topics = useMemo(() => studyPassages(rows, 40).map(flashcard), [rows]);
+  const [review, reviewing] = useState(false);
+  const [now, clock] = useState(() => Date.now());
+  const ids = topics.map((t) => t.p.chunk_id);
+  const due = dueCards(ids, schedule, now);
+  const readingCard = review && due.length > 0;
+  useEffect(() => {
+    // Keep the current question and its grade together if another card
+    // becomes due mid-answer. Grading advances the clock immediately.
+    if (readingCard) return;
+    const tick = () => clock(Date.now());
+    const timer = setInterval(tick, 30000);
+    window.addEventListener("focus", tick);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", tick);
+    };
+  }, [readingCard]);
+  const nextDue = Math.min(
+    ...ids.map((id) => schedule[id]?.due ?? Infinity).filter((d) => d > now),
+  );
+  const active = review
+    ? topics.find((t) => t.p.chunk_id === due[0])
+    : undefined;
   const current = topics[index];
+  function rate(score: Grades) {
+    if (!active) return;
+    const id = active.p.chunk_id,
+      when = Date.now();
+    const next = grade(schedule, id, score, when);
+    const learned = new Set(done);
+    if (score === "again") learned.delete(id);
+    else learned.add(id);
+    scheduleChange(next, [...learned]);
+    clock(when);
+    setReveal(false);
+  }
   if (!current)
     return (
       <p>
@@ -51,6 +101,7 @@ export function Revision({
         <h2>Revision chart</h2>
         <button
           onClick={() => {
+            reviewing(false);
             setCards(!cards);
             setReveal(false);
           }}
@@ -65,7 +116,100 @@ export function Revision({
         {count} of {topics.length} reviewed ·{" "}
         {rows.length > topics.length ? "Selected passages" : "Source passages"}
       </small>
-      {cards ? (
+      <div className="review-bar">
+        <button
+          aria-pressed={review}
+          onClick={() => {
+            clock(Date.now());
+            reviewing(!review);
+            setReveal(false);
+          }}
+        >
+          <CalendarClock size={16} />
+          {review ? "Exit review" : "Review due"} · {due.length}
+        </button>
+        <button
+          title="Export the current deck as plain text with source pages"
+          onClick={() => {
+            saveFile(
+              new Blob([deckText(topics, unit, filename)], {
+                type: "text/tab-separated-values;charset=utf-8",
+              }),
+              "Anvyrith-cards.tsv",
+            );
+            toast.success("Import the TSV into Anki as Basic cards.");
+          }}
+        >
+          <Download size={16} />
+          Export for Anki
+        </button>
+      </div>
+      {review ? (
+        <section className="review-session" aria-live="polite">
+          {active ? (
+            <>
+              <small>
+                {due.length} left ·{" "}
+                {schedule[active.p.chunk_id] ? "Scheduled review" : "New card"}
+              </small>
+              <p dir="auto">{reveal ? active.idea : active.quiz}</p>
+              <button className="review-source" onClick={() => go(active.p)}>
+                View source · {unit} {active.p.page}
+              </button>
+              {reveal ? (
+                <>
+                  <h3>How well did you remember?</h3>
+                  <div className="review-grades">
+                    {(["again", "good", "easy"] as const).map((score, i) => {
+                      const days = grade(
+                        schedule,
+                        active.p.chunk_id,
+                        score,
+                        now,
+                      )[active.p.chunk_id].interval;
+                      return (
+                        <button key={score} onClick={() => rate(score)}>
+                          {["Again", "Good", "Easy"][i]}
+                          <small>
+                            {days
+                              ? days + (days === 1 ? " day" : " days")
+                              : "10 min"}
+                          </small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <button className="primary" onClick={() => setReveal(true)}>
+                  Reveal answer
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <h3>All caught up</h3>
+              <p>
+                Next review ·{" "}
+                {new Date(nextDue).toLocaleString(undefined, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </p>
+              <button
+                className="chip"
+                onClick={() => {
+                  reviewing(false);
+                  setCards(true);
+                  setReveal(false);
+                }}
+              >
+                Browse all cards
+              </button>
+            </>
+          )}
+        </section>
+      ) : cards ? (
         <div className="flash">
           <small>
             Recall the missing term · {index + 1} / {topics.length}

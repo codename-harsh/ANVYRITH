@@ -64,7 +64,7 @@ function Content({ children }: { children: React.ReactNode }) {
       data-motion={playing ? "on" : "off"}
     >
       <div className="landscape" aria-hidden />
-      {playing && <PointerLight />}
+      {playing && path !== "/" && <PointerLight />}
       <div className="stars" aria-hidden />
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
@@ -73,11 +73,11 @@ function Content({ children }: { children: React.ReactNode }) {
         </Link>
         {path === "/" ? (
           <nav aria-label="Research">
-            <a href="#preview">Demo</a>
+            <a href="#preview">Try it</a>
             <a href="#tools">Features</a>
             <Link href="/discover">Discover</Link>
             <Link href="/docs">Library</Link>
-            <Link href="/chat">Studio ↗</Link>
+            <Link href="/chat">Studio</Link>
           </nav>
         ) : (
           <nav className="workspace-nav" aria-label="Workspace">

@@ -41,3 +41,41 @@ export function dois(text: string) {
     ),
   ];
 }
+export function readingListRIS(
+  works: {
+    title: string;
+    url: string;
+    year: number;
+    authors?: string[];
+    retracted?: boolean;
+  }[],
+) {
+  const clean = (s: string) =>
+    s.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim();
+  return works
+    .map((work) => {
+      const url = clean(work.url);
+      const doi = url.match(
+        /^https:\/\/(?:dx\.)?doi\.org\/(10\.\d{4,9}\/\S+)$/i,
+      )?.[1];
+      return [
+        "TY  - GEN",
+        "TI  - " + clean(work.title),
+        ...(work.authors || [])
+          .map(clean)
+          .filter(Boolean)
+          .map((author) => "AU  - " + author),
+        ...(Number.isInteger(work.year) && work.year > 0
+          ? ["PY  - " + work.year]
+          : []),
+        ...(doi ? ["DO  - " + doi] : []),
+        ...(/^https:\/\//i.test(url) ? ["UR  - " + url] : []),
+        ...(work.retracted
+          ? ["N1  - Retracted. Verify the publisher's notice."]
+          : []),
+        "ER  - ",
+        "",
+      ].join("\r\n");
+    })
+    .join("\r\n");
+}

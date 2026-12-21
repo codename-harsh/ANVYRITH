@@ -1,3 +1,4 @@
+import { BodyLimit, boundedText, sameOriginJson } from "@/lib/request-body";
 import { account, origin } from "@/lib/server-account";
 import { lookup } from "@/lib/web-search";
 import { ipAddress } from "@vercel/functions";
@@ -17,19 +18,19 @@ export async function POST(req: Request) {
       { detail },
       { status, headers: { "Cache-Control": "no-store" } },
     );
-  const from = req.headers.get("origin");
   if (
-    !from ||
-    !URL.canParse(from) ||
-    new URL(from).host !== req.headers.get("host") ||
-    (origin && from !== origin) ||
-    req.headers.get("x-search-consent") !== "yes" ||
-    !req.headers.get("content-type")?.startsWith("application/json")
+    !sameOriginJson(req, origin) ||
+    req.headers.get("x-search-consent") !== "yes"
   )
     return reply("Confirm your search in the studio.", 403);
-  if (Number(req.headers.get("content-length")) > 2048)
-    return reply("Shorten the search.", 413);
-  const body = await req.json().catch(() => null);
+  let body;
+  try {
+    body = JSON.parse(await boundedText(req, 2048));
+  } catch (error) {
+    return error instanceof BodyLimit
+      ? reply("Shorten the search.", 413)
+      : reply("Invalid request.", 400);
+  }
   const query = typeof body?.query === "string" ? body.query.trim() : "";
   if (query.length < 3 || query.length > 260)
     return reply("Enter 3–260 characters.", 400);

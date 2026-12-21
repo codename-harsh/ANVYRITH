@@ -111,9 +111,11 @@ export function SampleLab() {
     >
       <span id="quiz" />
       <div className="story section-cap">
-        <small>02 / Interactive demo</small>
+        <small>01 / Interactive demo</small>
         <h2>
-          Try a <em>real PDF.</em>
+          Ask a question.
+          <br />
+          Check the source.
         </h2>
       </div>
       <div className="lab-layout story">

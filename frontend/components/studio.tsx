@@ -104,6 +104,7 @@ const tools: [Job, string][] = [
   ["viva", "Viva practice"],
 ];
 type Book = {
+  schedule?: import("@/lib/review").Schedule;
   notes: string;
   clips: Clip[];
   done: string[];
@@ -1550,6 +1551,9 @@ export default function Studio({ paper, initial, start, exit }: Props) {
             )}
             {tab === "revision" && (
               <Revision
+                filename={source.filename}
+                schedule={book.schedule}
+                scheduleChange={(schedule, done) => change({ schedule, done })}
                 initialCards={cards}
                 key={String(cards) + ":" + scope}
                 unit={locationLabel(source.filename, true)}

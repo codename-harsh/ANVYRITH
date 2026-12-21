@@ -13,6 +13,9 @@ import {
   Quote,
   ScanText,
   PenLine,
+  BookOpen,
+  LibraryBig,
+  Orbit,
   AudioLines,
 } from "lucide-react";
 import { Flight } from "@/components/flight";
@@ -20,8 +23,8 @@ import { SampleLab } from "@/components/sample-lab";
 import { guide } from "@/lib/field-guide";
 import { useMotion } from "@/components/motion";
 import "./landing.css";
-import "./flight.css";
 import "./sample.css";
+import "./flight.css";
 
 const tools = [
   {
@@ -76,7 +79,7 @@ const tools = [
     icon: GraduationCap,
     label: "Flashcards",
     heading: "Test your recall.",
-    text: "Make flashcards from a reading. Try answering before you flip the card, then revisit the passage.",
+    text: "Rate each answer to schedule your next review. Revisit difficult cards sooner or export a deck for Anki.",
     href: "#quiz",
     action: "Take the quiz",
   },
@@ -249,7 +252,7 @@ function Tour() {
   return (
     <section className="av-tools" id="tools" aria-label="Research tools">
       <div className="story">
-        <small>03 / Research tools</small>
+        <small>02 / Research tools</small>
         <h2>
           One source. <em>Many ways in.</em>
         </h2>
@@ -286,19 +289,49 @@ function Tour() {
           </div>
         </div>
       </div>
-      <Link href="/discover" className="catalogue story">
-        <small>04 / Academic search</small>
-        <h3>
-          Discover papers <ArrowUpRight />
-        </h3>
-        <p>Search academic catalogues and revisit saved topics.</p>
-        {["Crossref", "OpenAlex", "arXiv"].map((x) => (
-          <span key={x}>
-            {x}
-            <ArrowUpRight size={16} />
-          </span>
-        ))}
-      </Link>
+      <div className="catalogue story" id="catalogues">
+        <small>03 / Academic search</small>
+        <div>
+          <h3>Find your next paper.</h3>
+          <p>
+            Choose a catalogue, save papers to your reading list and export
+            references to Zotero.
+          </p>
+        </div>
+        <div className="shelves">
+          {(
+            [
+              ["Crossref", "crossref", "Journal articles", BookOpen],
+              ["OpenAlex", "openalex", "Open research", LibraryBig],
+              ["arXiv", "arxiv", "Preprints", Orbit],
+            ] as const
+          ).map(([name, id, tag, Icon], i) => (
+            <Link
+              key={id}
+              href={"/discover?via=" + id}
+              className={"shelf " + id}
+            >
+              <div className="shelf-art" aria-hidden>
+                <div className="shelf-ribs">
+                  {Array.from({ length: 24 }, (_, j) => (
+                    <i key={j} style={{ "--i": j } as React.CSSProperties} />
+                  ))}
+                </div>
+                <div className="shelf-book">
+                  <Icon size={24} strokeWidth={1.35} />
+                  <b>{name}</b>
+                  <small>{tag}</small>
+                </div>
+              </div>
+              <div className="shelf-caption">
+                <small>0{i + 1}</small>
+                {name}
+                <ArrowUpRight />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
@@ -394,6 +427,10 @@ export default function Home() {
           <ArrowRight size={17} />
         </Link>
       </section>
+      <div className="lens-signature" aria-hidden>
+        <span>ANVYRITH</span>
+        <span>ANVYRITH</span>
+      </div>
     </div>
   );
 }

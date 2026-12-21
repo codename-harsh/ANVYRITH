@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  images: { unoptimized: true },
   webpack(config, { isServer, webpack }) {
     // PptxGenJS declares these server-only imports disabled in its browser map.
     if (!isServer)
@@ -19,6 +20,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), geolocation=(), microphone=(self)",
+          },
           { key: "Referrer-Policy", value: "same-origin" },
           {
             key: "Content-Security-Policy",

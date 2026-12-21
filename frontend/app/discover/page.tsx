@@ -10,7 +10,8 @@ import {
   Languages,
   Orbit,
 } from "lucide-react";
-import { newResults, openAlexRows } from "@/lib/catalogue";
+import { save as downloadFile } from "@/lib/outputs";
+import { newResults, openAlexRows, readingListRIS } from "@/lib/catalogue";
 import { toast } from "sonner";
 import { get, set } from "@/lib/store";
 type Work = {
@@ -115,6 +116,8 @@ export default function Discover() {
     [busy, setBusy] = useState(false),
     [view, show] = useState(false);
   useEffect(() => {
+    const via = new URLSearchParams(location.search).get("via");
+    if (via && ["openalex", "crossref", "arxiv"].includes(via)) source(via);
     get<Work[]>("anvyrith-reading")
       .then((x) => save(x || []))
       .catch(() => message("Reading list unavailable."));
@@ -327,6 +330,27 @@ export default function Discover() {
             ? "Bookmark a search result to add it to your reading list."
             : msg}
         </p>
+      )}
+      {view && !!visible.length && (
+        <div className="reading-export">
+          <button
+            className="chip"
+            onClick={() =>
+              downloadFile(
+                new Blob([readingListRIS(visible)], {
+                  type: "application/x-research-info-systems;charset=utf-8",
+                }),
+                "Anvyrith-reading-list.ris",
+              )
+            }
+          >
+            Export {visible.length} to RIS
+          </button>
+          <small>
+            For Zotero or EndNote. Includes up to four authors per paper. Check
+            metadata before citing.
+          </small>
+        </div>
       )}
       {!!pool.length && (
         <div className="collection-bar">

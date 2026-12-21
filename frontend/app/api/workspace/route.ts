@@ -1,3 +1,4 @@
+import { BodyLimit, boundedText, boundedBytes } from "@/lib/request-body";
 import { account, origin } from "@/lib/server-account";
 import { NextRequest } from "next/server";
 import { catalogue } from "@/lib/router";
@@ -62,9 +63,7 @@ async function handle(r: NextRequest) {
       if (r.method === "DELETE") {
         if ((await bucket.remove([path])).error) throw Error();
       } else {
-        const bytes = await r.arrayBuffer();
-        if (bytes.byteLength > 3000000)
-          return new Response(null, { status: 413 });
+        const bytes = await boundedBytes(r, 3000000);
         if (
           (
             await bucket.upload(path, bytes, {
@@ -92,12 +91,19 @@ async function handle(r: NextRequest) {
         : await table.upsert({
             owner: a.id,
             name: key,
-            payload: await r.json(),
+            payload: JSON.parse(await boundedText(r, 4200000)),
           });
     if (error) throw Error();
     return result(true);
-  } catch {
-    return new Response(null, { status: 503 });
+  } catch (error) {
+    return new Response(null, {
+      status:
+        error instanceof BodyLimit
+          ? 413
+          : error instanceof SyntaxError
+            ? 400
+            : 503,
+    });
   }
 }
 export const GET = handle,

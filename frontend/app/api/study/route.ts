@@ -1,4 +1,5 @@
-import { account, personal } from "@/lib/server-account";
+import { BodyLimit, boundedText, sameOriginJson } from "@/lib/request-body";
+import { account, origin, personal } from "@/lib/server-account";
 import { lines } from "@/lib/stream";
 import { generate } from "@/lib/router";
 import { access } from "@/lib/routing";
@@ -54,6 +55,7 @@ async function gemini(path: string, body: unknown, timeout: number) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),
       cache: "no-store",
+      redirect: "error",
     },
   );
   if (!r.ok) {
@@ -67,14 +69,7 @@ async function gemini(path: string, body: unknown, timeout: number) {
 type Source = { text: string; doc: number };
 export async function POST(req: Request) {
   const fail = (detail: string, code = 400) => reply({ detail }, code);
-  const origin = req.headers.get("origin");
-  if (
-    !origin ||
-    !URL.canParse(origin) ||
-    req.headers.get("host") !== new URL(origin).host ||
-    !req.headers.get("content-type")?.startsWith("application/json")
-  )
-    return fail("Open the app to run AI.", 403);
+  if (!sameOriginJson(req, origin)) return fail("Open the app to run AI.", 403);
   let user, secret;
   try {
     user = await account();
@@ -100,10 +95,9 @@ export async function POST(req: Request) {
     return fail("Request too large.", 413);
   let body;
   try {
-    const raw = await req.text();
-    if (raw.length > 1800000) return fail("Choose a smaller page.", 413);
-    body = JSON.parse(raw);
-  } catch {
+    body = JSON.parse(await boundedText(req, 1800000));
+  } catch (error) {
+    if (error instanceof BodyLimit) return fail("Request too large.", 413);
     return fail("Invalid request.");
   }
   const {

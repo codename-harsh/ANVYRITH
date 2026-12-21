@@ -315,6 +315,9 @@ export function flashcard<T extends Passage>(p: T) {
       5 +
     Number(/^[\p{L}\p{M}]/u.test(s)) * 2 +
     Number(/[.!।。]$/.test(s)) +
+    // PDF headings can run into the opening sentence on the same line.
+    Number(/\b(?:called|refers to|known as)\b/i.test(s)) * 2 -
+    Number(/^(?:[\p{Lu}\d/]+\s+){4,}/u.test(s)) * 6 +
     Number(s.length < 180) -
     Number(/(?:\?|(?:section|figure|chapter)\s+\d+\.)$/i.test(s)) * 5;
   const idea = sentences.sort((a, b) => score(b) - score(a))[0] || excerpt(p);
