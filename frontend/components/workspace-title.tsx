@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Sculpture } from "./sculpture";
+import { Optics } from "./optics";
 import { Search, X } from "lucide-react";
 
 const sections = {
@@ -22,6 +22,13 @@ export function WorkspaceTitle({
   const [index, label] = sections[section];
   return (
     <div className="workspace-title">
+      <div
+        className="workspace-lens"
+        aria-hidden="true"
+        style={{ backgroundImage: "url(/optic-" + Number(index) + ".webp)" }}
+      >
+        <Optics section={Number(index)} />
+      </div>
       <div>
         <div className="section-index">
           <span>{index}</span>
@@ -29,11 +36,10 @@ export function WorkspaceTitle({
         </div>
         <h1>
           {upload ? "Upload" : section}
-          <i aria-hidden="true" />
+          <span aria-hidden="true">.</span>
         </h1>
         <p>{children}</p>
       </div>
-      <Sculpture name={section} />
     </div>
   );
 }

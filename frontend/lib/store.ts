@@ -1,18 +1,32 @@
 import * as idb from "idb-keyval";
 let owner = "";
+// A fresh generation also invalidates old requests when A logs out and
+// signs in again before the previous request finishes.
+let session = new AbortController();
+function requireSession(start: AbortController) {
+  if (start !== session)
+    throw Error("Workspace changed. Reopen your document.");
+}
 export function scope(id: string) {
-  if (owner !== id) queued.clear();
+  if (owner !== id) {
+    queued.clear();
+    session.abort();
+    session = new AbortController();
+  }
   owner = id;
 }
 export const identity = () => owner || "guest";
 export async function request(k: string, method = "GET", body?: BodyInit) {
+  const start = session;
   const r = await fetch("/api/workspace?k=" + encodeURIComponent(k), {
     method,
     body,
     headers: { "x-workspace": owner },
     cache: "no-store",
-    signal: AbortSignal.timeout(30000),
+    redirect: "error",
+    signal: AbortSignal.any([start.signal, AbortSignal.timeout(30000)]),
   });
+  requireSession(start);
   if (!r.ok)
     throw Error(
       "Cloud workspace unavailable. Check your session or storage quota.",
@@ -26,14 +40,14 @@ function warnOnExit(e: BeforeUnloadEvent) {
   e.returnValue = true;
 }
 function enqueue(k: string, fn: () => Promise<void>) {
+  const start = session;
   const workspace = owner;
   const key = workspace + "/" + k;
   queued.delete(key);
   const p = (pending.get(key) || Promise.resolve())
     .catch(() => {})
     .then(() => {
-      if (workspace !== owner)
-        throw Error("Workspace changed. Reopen your document.");
+      requireSession(start);
       return fn();
     });
   if (!pending.size && typeof window !== "undefined")
@@ -48,12 +62,18 @@ function enqueue(k: string, fn: () => Promise<void>) {
   return p;
 }
 export async function get<T>(k: string): Promise<T | undefined> {
-  if (!owner) return idb.get<T>(k);
+  const start = session;
+  if (!owner) {
+    const value = await idb.get<T>(k);
+    requireSession(start);
+    return value;
+  }
   const workspace = owner;
   await pending.get(workspace + "/" + k);
-  if (workspace !== owner)
-    throw Error("Workspace changed. Reopen your document.");
-  return (await (await request(k)).json()) ?? undefined;
+  requireSession(start);
+  const value = await (await request(k)).json();
+  requireSession(start);
+  return value ?? undefined;
 }
 export function set(k: string, v: unknown) {
   if (!owner) return idb.set(k, v);
@@ -81,11 +101,10 @@ export function del(k: string) {
 }
 export async function update<T>(k: string, fn: (old: T | undefined) => T) {
   if (!owner) return idb.update(k, fn);
-  const workspace = owner;
+  const start = session;
   return enqueue(k, async () => {
     const old = await (await request(k)).json();
-    if (workspace !== owner)
-      throw Error("Workspace changed. Reopen your document.");
+    requireSession(start);
     await request(k, "PUT", JSON.stringify(fn(old ?? undefined)));
   });
 }

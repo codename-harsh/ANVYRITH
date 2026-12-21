@@ -32,7 +32,7 @@ export default async function RootLayout({
     connected: !!(user && (await personal(user.id).catch(() => null))),
   };
   return (
-    <html lang="en">
+    <html lang="en" className="day">
       <body>
         <AuthGate
           profile={profile}

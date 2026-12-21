@@ -5,6 +5,11 @@ import { catalogue } from "@/lib/router";
 import { eligible } from "@/lib/routing";
 import { historyKey, previousHistoryKey } from "@/lib/workspace-keys";
 async function handle(r: NextRequest) {
+  const reject = (status: number) =>
+    new Response(null, {
+      status,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   try {
     const a = await account();
     if (
@@ -13,8 +18,10 @@ async function handle(r: NextRequest) {
       r.nextUrl.origin !== origin ||
       (r.method !== "GET" && r.headers.get("origin") !== origin)
     )
-      return new Response(null, { status: 403 });
+      return reject(403);
     let key = r.nextUrl.searchParams.get("k") || "";
+    if ((key === "list" || key === "models") && r.method !== "GET")
+      return reject(405);
     const result = (v: unknown) =>
       Response.json(v, { headers: { "Cache-Control": "private, no-store" } });
     if (key === "models")
@@ -46,7 +53,7 @@ async function handle(r: NextRequest) {
         key,
       )
     )
-      return new Response(null, { status: 400 });
+      return reject(400);
     if (key.startsWith("file:")) {
       const path = a.id + "/" + key.slice(5),
         bucket = a.db.storage.from("research");
@@ -96,14 +103,13 @@ async function handle(r: NextRequest) {
     if (error) throw Error();
     return result(true);
   } catch (error) {
-    return new Response(null, {
-      status:
-        error instanceof BodyLimit
-          ? 413
-          : error instanceof SyntaxError
-            ? 400
-            : 503,
-    });
+    return reject(
+      error instanceof BodyLimit
+        ? 413
+        : error instanceof SyntaxError
+          ? 400
+          : 503,
+    );
   }
 }
 export const GET = handle,

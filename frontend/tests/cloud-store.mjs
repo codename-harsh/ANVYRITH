@@ -78,3 +78,32 @@ test("pending writes cannot be sent to a different workspace", async (t) => {
   await set("prefs", 2);
   assert.deepEqual(writes, [["second", 2]]);
 });
+
+test("Account changes cancel reads and discard late cloud data", async (t) => {
+  const started = Promise.withResolvers();
+  const finished = Promise.withResolvers();
+  setup(t, async (_url, options) => {
+    started.resolve(options);
+    await finished.promise;
+    return Response.json(["private draft"]);
+  });
+  const old = get("anvyrith-history");
+  const options = await started.promise;
+  assert.equal(options.redirect, "error");
+  scope("second");
+  assert.ok(options.signal.aborted);
+  finished.resolve();
+  await assert.rejects(old, /Workspace changed/);
+});
+test("Queued writes do not survive sign-out and re-entry into the same account", async (t) => {
+  const writes = [];
+  setup(t, async (_, options) => {
+    writes.push(options.body);
+    return Response.json(true);
+  });
+  const stale = set("prefs", { light: true });
+  scope("");
+  scope("first");
+  await assert.rejects(stale, /Workspace changed/);
+  assert.deepEqual(writes, []);
+});

@@ -6,12 +6,16 @@ import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { readPreference } from "@/lib/workspace-keys";
 export function ThemeToggle() {
-  const [dim, setDim] = useState(false);
+  const [dim, setDim] = useState(true);
   const { profile } = useWorkspace();
   const edited = useRef(false);
   useEffect(() => {
     let alive = true;
-    setDim(readPreference(localStorage, "anvyrith-theme") === "light");
+    try {
+      setDim(readPreference(localStorage, "anvyrith-theme") !== "dark");
+    } catch {
+      setDim(true);
+    }
     if (profile.id)
       get<{ light: boolean }>("prefs")
         .then((p) => {

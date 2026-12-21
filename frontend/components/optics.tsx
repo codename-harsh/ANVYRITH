@@ -24,6 +24,65 @@ vec3 studio(vec3 n, float blur) {
   c+=vec3(.34,.73,.70)*glow(d+.86,.10+blur);
   return c;
 }
+uniform float section;
+// Map the same teal studio lights to a different glass surface in each workspace.
+vec3 collection(vec2 uv,float aspect,float t,vec3 fog){
+ float narrow=1.-smoothstep(1.1,2.2,aspect);
+ vec2 p=vec2((uv.x-.758-.056*narrow-.015*cursor.x)*aspect,uv.y-mix(.79,.61,narrow)+.052*scroll-.009*cursor.y);
+ p*=1./mix(clamp(aspect*.19,.45,.54),.235,narrow);
+ p.y+=.055*(section-1.)*(1.-narrow);
+ float tilt=.19+.09*sin(t*.75)+cursor.x*.06;
+ mat2 turn=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
+ vec2 v=turn*p;
+ float radius=length(p);
+ float u=length(vec2(p.x,p.y*1.95))+.12*p.x+.022*sin(t+p.y*5.);
+ vec3 bg=mix(fog,vec3(.12,.32,.34)+vec3(.6,.72,.69)*(.49+.48*sin(10.*u)),smoothstep(.44,1.1,uv.y)*smoothstep(.33,.9,uv.x));
+ bg+=.17*glow(u-1.34,.08)*smoothstep(.46,.9,uv.y);
+ float sdf=radius-1.;
+ vec3 n=vec3(p,sqrt(max(.0001,1.-radius*radius)));
+ if(section<1.5){
+   vec3 axis=normalize(vec3(.05*sin(t),-.85,.52));
+   float a=acos(clamp(dot(n,axis),-.99999,.99999));
+   float slope=(.18*sin(a*34.-t*4.)+.065*sin(a*63.-t*6.))*smoothstep(0.,.1,a)*(1.-smoothstep(.25,1.08,a));
+   n=normalize(n+slope*normalize(axis-n*dot(n,axis)));
+ }else if(section<2.5){
+   sdf=10.;
+   for(int i=0;i<5;i++){
+     float k=float(i);
+     vec2 q=vec2(v.x-.056*sin(k*.7+t), (v.y+.55-k*(.24+.018*sin(t)))*2.8);
+     float d=length(q);
+     float edge=d-1.;
+     if(edge<sdf||edge<0.){
+       sdf=edge;
+       float a=pow(min(1.,d),6.);
+       n=normalize(vec3(q*vec2(1.,1.4)*(.18+a),.73-a*.71)+vec3(.04,-.56,.0));
+     }
+   }
+ }else{
+   vec2 q=section<3.5?vec2(v.x*.95,v.y*1.22):vec2(v.x,v.y*2.);
+   float d=length(q);
+   float ring=d-.74;
+   float width=.27;
+   if(section>3.5){
+     float phase=.028*sin(t*1.45);
+     ring=d-.16-phase-.32*clamp(floor((d-phase)/.32),0.,3.);
+     width=.145;
+   }
+   sdf=abs(ring)-width;
+   vec2 dir=q/max(d,.001);
+   n=normalize(vec3(dir*ring,sqrt(max(.0001,width*width-ring*ring)))+vec3(.0,.018*sin(t+q.x),0.));
+ }
+ vec3 refl=reflect(vec3(0.,0.,-1.),n);
+ float shine=pow(1.-clamp(n.z,0.,1.),2.);
+ vec3 body=mix(vec3(.012,.12,.15),vec3(.018,.405,.355),.5+.47*sin(3.*n.y+n.x*1.6));
+ body+=vec3(.42,.65,.59)*glow(n.y+.27-.22*n.x,.12);
+ body=body*(.76+.22*p.x)+studio(refl,.018)*(.5+.42*shine);
+ body+=vec3(.75,.94,.92)*glow(n.z-.18,.04);
+ body+=.55*glow(sdf+.016,.007);
+ float aa=1.8/size.y;
+ vec3 c=mix(bg,body,1.-smoothstep(-aa,aa,sdf));
+ return mix(fog,c,smoothstep(.37,.62,uv.x)*smoothstep(.14,.36,uv.y));
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/size; uv.y=1.-uv.y;
   float aspect=size.x/size.y;
@@ -32,6 +91,7 @@ void main(){
   float top=mix(.50,.39,smoothstep(.75,1.38,aspect))-.045*scroll;
   vec2 p=(uv-vec2(.502+.023*cursor.x,top+R+.009*cursor.y))*vec2(aspect,1.)/R;
   vec3 fog=mix(vec3(.867,.924,.921),vec3(.96,.964,.947),smoothstep(0.,.41,uv.y));
+  if(section>.5){gl_FragColor=vec4(collection(uv,aspect,t,fog),1.);return;}
   vec3 c=fog;
   if(uv.y>top-.09){
     float dist=length(p);
@@ -79,7 +139,7 @@ void main(){
   gl_FragColor=vec4(c+(grain-.5)*.009,1.);
 }`;
 
-export function Optics() {
+export function Optics({ section = 0 }: { section?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { playing, gentle } = useMotion();
   useEffect(() => {
@@ -145,6 +205,7 @@ export function Optics() {
       t = 0,
       id = 0,
       visible = false;
+    gl.uniform1f(loc("section"), section);
     const resize = () => {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -207,6 +268,6 @@ export function Optics() {
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     };
-  }, [playing, gentle]);
+  }, [playing, gentle, section]);
   return <canvas ref={canvas} aria-hidden className="optic-canvas" />;
 }

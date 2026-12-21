@@ -12,7 +12,6 @@ import {
 import { Toaster } from "sonner";
 import { ThemeToggle } from "./theme-toggle";
 import { useWorkspace } from "./auth-gate";
-import { PointerLight } from "./pointer-light";
 
 import { MotionProvider, MotionButton, useMotion } from "./motion";
 
@@ -64,7 +63,6 @@ function Content({ children }: { children: React.ReactNode }) {
       data-motion={playing ? "on" : "off"}
     >
       <div className="landscape" aria-hidden />
-      {playing && path !== "/" && <PointerLight />}
       <div className="stars" aria-hidden />
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
