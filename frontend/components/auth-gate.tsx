@@ -25,6 +25,7 @@ import { authReturn } from "@/lib/auth-return";
 import { readPreference } from "@/lib/workspace-keys";
 
 type Profile = {
+  publicReader: boolean;
   enabled: boolean;
   id: string;
   expired: boolean;
@@ -107,6 +108,12 @@ export function AuthGate({
   }
   useEffect(() => {
     scope(profile.id);
+    const url = new URL(location.href);
+    if (profile.enabled && url.searchParams.get("sync") === "1") {
+      url.searchParams.delete("sync");
+      window.history.replaceState(window.history.state, "", url);
+      setOpen(true);
+    }
     const notice = authReturn(location.href);
     if (notice) {
       setReason(notice.message);
@@ -126,7 +133,7 @@ export function AuthGate({
         readPreference(sessionStorage, "anvyrith:mode") === endpoint(),
     );
     setReady(true);
-  }, [profile.id, profile.expired, profile.connected]);
+  }, [profile.id, profile.expired, profile.connected, profile.enabled]);
   const refresh = useCallback(async () => {
     const current = ++request.current;
     setError("");
@@ -210,6 +217,29 @@ export function AuthGate({
         }}
         title="Workspace & AI"
       >
+        {profile.publicReader && (
+          <section className="account-tools">
+            <div className="account-heading">
+              <Cloud aria-hidden />
+              <div>
+                <strong>Looking for your other library?</strong>
+                <p>
+                  Files saved here stay in this browser on this site. Open the
+                  original workspace for Google sign-in, synced files or PDFs
+                  saved at anvyrith.vercel.app.
+                </p>
+              </div>
+            </div>
+            <a
+              className="chip"
+              href="https://anvyrith.vercel.app/chat?sync=1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open original workspace <ArrowUpRight size={15} />
+            </a>
+          </section>
+        )}
         {profile.enabled && (
           <section className="account-tools">
             <div className="account-heading">

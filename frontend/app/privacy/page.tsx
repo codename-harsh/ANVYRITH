@@ -27,6 +27,8 @@ export default function Privacy() {
           history stay in this browser’s IndexedDB. Clearing site data removes
           them. Preferences and session choices use browser storage. Other
           people using this browser profile can open the same guest library.
+          Each site address has separate browser storage. Opening another
+          address does not transfer your guest documents.
         </p>
       </section>
       <section>
@@ -66,10 +68,10 @@ export default function Privacy() {
         </p>
         <p>
           Web search is optional. Only the search terms you review and approve
-          go to Parallel and, if needed, Exa through Vercel. Check the suggested wording for sensitive
-          names and details. With AI enabled, the model also receives web
-          excerpts. Search terms and cited excerpts stay in your conversation
-          history. Opening a source visits that external site.
+          go to Parallel and, if needed, Exa through Vercel. Check the suggested
+          wording for sensitive names and details. With AI enabled, the model
+          also receives web excerpts. Search terms and cited excerpts stay in
+          your conversation history. Opening a source visits that external site.
         </p>
         <p>
           Paper discovery sends search terms to the selected catalogue. URL
@@ -79,9 +81,12 @@ export default function Privacy() {
           operator and uses Cohere and Gemini.
         </p>
         <p>
-          Vercel and Supabase may process network and diagnostic information
-          such as IP addresses, timestamps and request paths for hosting,
-          reliability and abuse prevention.
+          The public reader on chatgpt.site uses OpenAI Sites and Cloudflare to
+          deliver the app and relay guest requests to Vercel. Google sign-in and
+          account sync stay on anvyrith.vercel.app. Hosting providers and
+          Supabase may process network and diagnostic information such as IP
+          addresses, timestamps and request paths for hosting, reliability and
+          abuse prevention.
         </p>
       </section>
       <section>

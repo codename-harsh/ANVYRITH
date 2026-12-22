@@ -1,4 +1,5 @@
 import "@fontsource-variable/geist";
+import { headers } from "next/headers";
 import { account, configured, personal } from "@/lib/server-account";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "@fontsource/instrument-serif/latin-400.css";
@@ -30,8 +31,14 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const user = await account().catch(() => undefined);
+  // This is only a display hint. API access still requires the canonical origin
+  // and a verified account. The reader does not forward session cookies.
+  const publicReader =
+    user === null &&
+    (await headers()).get("x-anvyrith-entry") === "public-reader";
   const profile = {
-    enabled: configured,
+    publicReader,
+    enabled: configured && !publicReader,
     id: user?.id || "",
     expired: user === undefined,
     connected: !!(user && (await personal(user.id).catch(() => null))),
