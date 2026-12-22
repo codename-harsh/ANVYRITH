@@ -2,7 +2,7 @@
 
 > **Evidence-first multilingual RAG.**
 
-[Open ANVYRITH](https://anvyrith.deluxedotterel64.chatgpt.site) · [Try the interactive demo](https://anvyrith.deluxedotterel64.chatgpt.site/#preview)
+[Open ANVYRITH](https://anvyrith.dpdns.org) · [Try the interactive demo](https://anvyrith.dpdns.org/#preview)
 
 ANVYRITH combines a personal document studio with an optional shared FastAPI research index. The two workspaces store data separately.
 
