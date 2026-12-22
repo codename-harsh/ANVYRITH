@@ -70,7 +70,9 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
 export function MotionButton({ label = false }: { label?: boolean }) {
   const { playing, toggle } = useMotion();
-  const title = playing ? "Pause animations" : "Play animations";
+  const title = playing
+    ? "Pause background animations"
+    : "Play background animations";
   return (
     <button
       className="motion-av"
@@ -79,7 +81,7 @@ export function MotionButton({ label = false }: { label?: boolean }) {
       title={title}
     >
       {playing ? <Pause size={14} /> : <Play size={14} />}
-      {label && <span>{playing ? "Pause FX" : "Resume FX"}</span>}
+      {label && <span>{playing ? "Pause artwork" : "Resume artwork"}</span>}
     </button>
   );
 }

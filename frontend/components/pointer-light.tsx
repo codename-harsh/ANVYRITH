@@ -4,8 +4,19 @@ import { useEffect, useRef } from "react";
 
 type Point = { x: number; y: number; at: number };
 
-// One sample per rendered frame keeps the trail the same length on high-polling mice.
-export type TrailStyle = "fine" | "dots" | "twin";
+export const trailNames = {
+  comet: "Comet",
+  prism: "Prism",
+  stardust: "Stardust",
+  echo: "Echo",
+  fine: "Fine",
+  dots: "Dots",
+  twin: "Twin",
+} as const;
+export type TrailStyle = keyof typeof trailNames;
+type Sample = Point & { distance: number };
+
+// One sample per rendered frame keeps the work independent of mouse polling rate.
 export function PointerLight({ style }: { style: TrailStyle }) {
   const beacon = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -22,10 +33,21 @@ export function PointerLight({ style }: { style: TrailStyle }) {
       panel?.style.removeProperty("--pointer-y");
       panel = null;
     };
-    const points: Point[] = [];
+    const points: Sample[] = [];
     const ripples: (Point & { dark: boolean })[] = [];
     const pulseLife = 700;
-    const life = 420;
+    const life = style === "stardust" ? 630 : style === "echo" ? 520 : 420;
+    const spacing =
+      style === "echo"
+        ? 22
+        : style === "stardust"
+          ? 13
+          : style === "dots"
+            ? 9
+            : 0;
+    const star = new Path2D(
+      "M0 -1 Q.09 -.1 .78 0 Q.09 .1 0 1 Q-.09 .1 -.78 0 Q-.09 -.1 0 -1Z",
+    );
     // Cache the soft bloom rather than running a full-screen blur on every move.
     function bloom(dark: boolean) {
       const tile = document.createElement("canvas");
@@ -46,7 +68,7 @@ export function PointerLight({ style }: { style: TrailStyle }) {
       teal = bloom(true);
     let reading = false;
     let frame = 0;
-    let latest: Point | undefined;
+    let latest: Sample | undefined;
     let overLink = false;
     let darkInk = false;
     const reset = () => {
@@ -118,11 +140,12 @@ export function PointerLight({ style }: { style: TrailStyle }) {
       const ink = darkInk ? "#00453c" : "#f4fffd";
       ctx.lineCap = "round";
       // Limit the tail in both time and CSS pixels, even on fast flicks.
-      const length = reading ? 105 : 185;
+      const length = reading ? 105 : style === "comet" ? 196 : 185;
       let prevX = 0,
         prevY = 0,
         travelled = 0,
-        nextDot = 9;
+        // Space particles along the path so they stay in place as the tip moves.
+        nextDot = spacing ? head.distance % spacing : 0;
       ctx.shadowBlur = 4;
       ctx.shadowColor = glow;
       for (let i = points.length - 1; i > 0; i--) {
@@ -138,20 +161,91 @@ export function PointerLight({ style }: { style: TrailStyle }) {
           Math.min(1 - (now - a.at) / life, 1 - travelled / length),
         );
         ctx.globalAlpha = intensity * weight;
-        if (style === "dots") {
+        if (spacing) {
           while (nextDot <= travelled + dist * ratio) {
             const t = (nextDot - travelled) / dist;
-            ctx.fillStyle = darkInk ? ink : "#90ffe9";
-            ctx.beginPath();
-            ctx.arc(
-              a.x + dx * t,
-              a.y + dy * t,
-              0.55 + 1.35 * weight,
+            const x = a.x + dx * t,
+              y = a.y + dy * t;
+            const index = Math.round((head.distance - nextDot) / spacing);
+            const elapsed = Math.max(
               0,
-              Math.PI * 2,
+              (now - a.at + (a.at - b.at) * t) / life,
             );
-            ctx.fill();
-            nextDot += 9;
+            const amount = Math.max(0, 1 - Math.max(nextDot / length, elapsed));
+            ctx.globalAlpha = amount * intensity;
+            if (style === "stardust") {
+              const size = (index % 3 === 0 ? 5.6 : 3.1) * Math.sqrt(amount);
+              const drift = (reading ? 4 : 10) * (0.4 + elapsed);
+              ctx.save();
+              ctx.translate(
+                x + Math.sin(index * 3.7) * drift,
+                y + Math.cos(index * 2.5) * drift,
+              );
+              ctx.rotate(1.4 * elapsed + Math.sin(index) * 0.5);
+              ctx.scale(size, size);
+              ctx.fillStyle = darkInk
+                ? "#795012"
+                : index % 3 === 0
+                  ? "#ffda95"
+                  : "#fff9e8";
+              ctx.shadowColor = darkInk ? "#a4772f" : "#ffce76";
+              ctx.fill(star);
+              ctx.restore();
+            } else if (style === "echo") {
+              ctx.strokeStyle = darkInk ? "#135576" : "#91e7ff";
+              ctx.lineWidth = 1.3;
+              ctx.beginPath();
+              ctx.arc(
+                x,
+                y,
+                2 + Math.min(1, elapsed * 1.8) * (reading ? 4 : 8),
+                0,
+                Math.PI * 2,
+              );
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = darkInk ? ink : "#90ffe9";
+              ctx.beginPath();
+              ctx.arc(x, y, 0.55 + 1.35 * amount, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            nextDot += spacing;
+          }
+        } else if (style === "comet" || style === "prism") {
+          // Subdivide long jumps for a smooth taper even on low frame rates.
+          const size = dist * ratio;
+          const count = Math.ceil(size / 10);
+          const vx = dx / dist,
+            vy = dy / dist;
+          for (let n = 0; n < count; n++) {
+            const start = (size * n) / count,
+              end = (size * (n + 1)) / count;
+            const u = (travelled + start) / length;
+            const strength = Math.max(
+              0,
+              Math.min(
+                1 - u,
+                1 - (now - a.at + ((a.at - b.at) * start) / dist) / life,
+              ),
+            );
+            const prism = style === "prism";
+            const tint = prism
+              ? "hsl(" + (164 + 218 * u) + " 96% " + (darkInk ? 32 : 74) + "%)"
+              : darkInk
+                ? "#00666c"
+                : "#67ffda";
+            ctx.shadowColor = tint;
+            ctx.beginPath();
+            ctx.moveTo(a.x + vx * start, a.y + vy * start);
+            ctx.lineTo(a.x + vx * end, a.y + vy * end);
+            ctx.strokeStyle = tint;
+            ctx.globalAlpha = 0.24 * strength * intensity;
+            ctx.lineWidth = 5.6 * strength;
+            ctx.stroke();
+            ctx.globalAlpha = strength * intensity;
+            ctx.lineWidth = 0.35 + (prism ? 2.1 : 1.95) * strength;
+            if (!prism && u < 0.18) ctx.strokeStyle = ink;
+            ctx.stroke();
           }
         } else {
           // Split along the normal so vertical strokes also show two threads.
@@ -183,7 +277,14 @@ export function PointerLight({ style }: { style: TrailStyle }) {
       }
       ctx.shadowBlur = 0;
       ctx.globalAlpha = alpha * intensity;
-      ctx.drawImage(wash, head.x - 12, head.y - 12, 24, 24);
+      const radius = style === "comet" && !reading ? 17 : 12;
+      ctx.drawImage(
+        wash,
+        head.x - radius,
+        head.y - radius,
+        2 * radius,
+        2 * radius,
+      );
       ctx.beginPath();
       ctx.arc(head.x, head.y, 1.65, 0, Math.PI * 2);
       ctx.fillStyle = ink;
@@ -217,7 +318,11 @@ export function PointerLight({ style }: { style: TrailStyle }) {
             Math.hypot(latest.x - e.clientX, latest.y - e.clientY) > 600))
       )
         points.length = 0;
-      latest = { x: e.clientX, y: e.clientY, at: now };
+      const prev = points.at(-1);
+      const distance = prev
+        ? prev.distance + Math.hypot(e.clientX - prev.x, e.clientY - prev.y)
+        : 0;
+      latest = { x: e.clientX, y: e.clientY, at: now, distance };
       if (!points.length) points.push(latest);
       overLink = !!e.target.closest("a,button,[role=button],summary");
       const hot = e.target.closest<HTMLElement>(

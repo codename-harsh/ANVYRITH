@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowUpRight, Instagram, Linkedin } from "lucide-react";
-import { PointerLight, type TrailStyle } from "./pointer-light";
+import { PointerLight, trailNames, type TrailStyle } from "./pointer-light";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -50,12 +50,52 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 type TrailChoice = TrailStyle | "off";
-const styles = {
-  fine: "Fine",
-  dots: "Dots",
-  twin: "Twin",
-  off: "Off",
-} as const;
+const styles = { ...trailNames, off: "Off" } as const;
+const trailKey = "anvyrith-trail-v2";
+const defaultStyle: TrailStyle = "comet";
+
+function TrailSwatch({ style }: { style: TrailChoice }) {
+  if (style === "off") return <path d="M12 4l10 10m0-10L12 14" />;
+  if (style === "prism")
+    return (
+      <g strokeWidth="2">
+        <path stroke="#b797ff" d="M2 13 Q7 5 12 5" />
+        <path stroke="#84cffa" d="M12 5 Q15 5 19 9" />
+        <path stroke="#73ffdc" d="M19 9 Q26 16 32 4" />
+      </g>
+    );
+  if (style === "stardust")
+    return (
+      <g fill="#ffe1a8" stroke="none">
+        <path d="M8 4l1 4 4 1-4 1-1 4-1-4-4-1 4-1zm16-3 1.5 5.5L31 8l-5.5 1.5L24 15l-1.5-5.5L17 8l5.5-1.5z" />
+        <circle cx="15" cy="14" r="1.2" />
+      </g>
+    );
+  if (style === "echo")
+    return (
+      <g stroke="#94e7ff">
+        <circle cx="8" cy="10" r="5" opacity=".52" />
+        <circle cx="19" cy="8" r="3.5" />
+        <circle cx="28" cy="6" r="2" />
+      </g>
+    );
+  if (style === "comet")
+    return (
+      <g fill="#81fbe0" stroke="none">
+        <path d="M1 14Q16 12 29 3L30 6Q18 12 1 14" />
+        <circle cx="29" cy="5" r="2.6" />
+      </g>
+    );
+  return (
+    <>
+      <path
+        d="M2 13 Q10 -1 18 8 T32 4"
+        strokeDasharray={style === "dots" ? "0.6 4" : undefined}
+      />
+      {style === "twin" && <path d="M2 13 Q10 5 18 12 T32 4" />}
+    </>
+  );
+}
 function TrailMenu({
   value,
   onChange,
@@ -123,17 +163,7 @@ function TrailMenu({
                 strokeLinecap="round"
                 aria-hidden
               >
-                {key === "off" ? (
-                  <path d="M12 4l10 10m0-10L12 14" />
-                ) : (
-                  <>
-                    <path
-                      d="M2 13 Q10 -1 18 8 T32 4"
-                      strokeDasharray={key === "dots" ? "0.6 4" : undefined}
-                    />
-                    {key === "twin" && <path d="M2 13 Q10 5 18 12 T32 4" />}
-                  </>
-                )}
+                <TrailSwatch style={key} />
               </svg>
               {styles[key]}
               {key === value && <Check size={14} />}
@@ -146,12 +176,16 @@ function TrailMenu({
 }
 function Content({ children }: { children: React.ReactNode }) {
   const { playing, gentle } = useMotion();
-  const [trail, setTrail] = useState<TrailChoice>("fine");
-  const [trailOnly, setTrailOnly] = useState(false);
-  const active = playing || trailOnly ? trail : "off";
+  const [trail, setTrail] = useState<TrailChoice>(defaultStyle);
+  const [allowReduced, setAllowReduced] = useState(false);
+  // Cursor preferences are independent of the page artwork's play/pause switch.
+  const active = gentle && !allowReduced ? "off" : trail;
   useEffect(() => {
-    setTrailOnly(false);
-  }, [playing]);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reset = () => setAllowReduced(false);
+    reduced.addEventListener("change", reset);
+    return () => reduced.removeEventListener("change", reset);
+  }, []);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       // Clear the reload guard only after a successful page has hydrated.
@@ -165,16 +199,29 @@ function Content({ children }: { children: React.ReactNode }) {
         .catch(() => {});
     }
     try {
-      const saved = localStorage.getItem("anvyrith-trail");
-      if (saved === "off" || saved === "twin" || saved === "dots")
-        setTrail(saved);
+      const saved = localStorage.getItem(trailKey);
+      if (saved && Object.hasOwn(styles, saved)) {
+        setTrail(saved as TrailChoice);
+        setAllowReduced(
+          saved !== "off" &&
+            localStorage.getItem("anvyrith-trail-reduced") === "allow",
+        );
+      } else {
+        // Keep previously selected styles, but start the new independent control on by default.
+        const prior = localStorage.getItem("anvyrith-trail");
+        if (prior === "fine" || prior === "dots" || prior === "twin")
+          setTrail(prior);
+      }
     } catch {}
   }, []);
   function changeTrail(next: TrailChoice) {
-    if (!playing) setTrailOnly(next !== "off");
+    setAllowReduced(gentle && next !== "off");
     setTrail(next);
     try {
-      localStorage.setItem("anvyrith-trail", next);
+      localStorage.setItem(trailKey, next);
+      if (gentle && next !== "off")
+        localStorage.setItem("anvyrith-trail-reduced", "allow");
+      else localStorage.removeItem("anvyrith-trail-reduced");
     } catch {}
   }
   const path = usePathname();

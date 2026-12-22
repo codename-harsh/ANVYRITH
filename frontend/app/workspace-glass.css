@@ -442,7 +442,11 @@ html:not(.day)
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: 164px;
+  width: 186px;
+  max-height: min(380px, calc(100dvh - 108px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: #101e22;
   color: #f2fffc;
   box-shadow: 0 14px 40px #0005;
@@ -461,6 +465,10 @@ html:not(.day)
   border-radius: 10px;
   text-align: left;
   font-size: 14px;
+}
+.scene .mast .trail-options button:last-child {
+  margin-top: 4px;
+  border-top: 1px solid #ffffff19;
 }
 .scene .mast .trail-options button:is(:hover, :focus-visible) {
   background: #ffffff13;

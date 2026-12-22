@@ -68,8 +68,8 @@ try {
     }
     const px = await ink();
     console.log(path, "active pixels", px);
-    assert.equal(await trail.getAttribute("data-trail"), "fine");
-    assert.ok(px > 40 && px < 2400, "Fine should be visible and narrow");
+    assert.equal(await trail.getAttribute("data-trail"), "comet");
+    assert.ok(px > 40 && px < 2400, "Comet should be visible and narrow");
     await snap("glow" + (idx + 1));
     const target = page
       .locator(
@@ -104,7 +104,15 @@ try {
             .querySelector(".trail-toggle")
             ?.getAttribute("data-enabled") === "false",
       );
-      for (const style of ["Dots", "Twin", "Fine"]) {
+      for (const style of [
+        "Prism",
+        "Stardust",
+        "Echo",
+        "Dots",
+        "Twin",
+        "Fine",
+        "Comet",
+      ]) {
         await click("Cursor trail");
         await click(style);
         await page
@@ -112,7 +120,17 @@ try {
           .waitFor();
         await page.mouse.move(100, 220);
         await page.mouse.move(291, 262, { steps: 8 });
-        assert.ok((await ink()) > 20);
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => resolve(true)),
+            ),
+        );
+        const activePixels = await ink();
+        assert.ok(
+          activePixels > 20,
+          style + " rendered " + activePixels + " bright pixels",
+        );
         await snap(style);
         if (style === "Twin") {
           await page.reload();
@@ -144,8 +162,8 @@ try {
   await page.waitForTimeout(620);
   await snap("day");
   await click("Switch to dark theme");
-  await click("Pause animations");
-  await trail.waitFor({ state: "detached" });
+  await click("Pause background animations");
+  await trail.waitFor();
   await click("Cursor trail");
   await click("Fine");
   await trail.waitFor();
@@ -155,11 +173,33 @@ try {
       .evaluate((el) => el.style.opacity),
     "0",
   );
-  await click("Play animations");
+  await click("Play background animations");
   await trail.waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await trail.waitFor({ state: "detached" });
-  console.log("Theme, pause & reduced passed");
+  await click("Cursor trail");
+  await click("Echo");
+  await page.reload();
+  await page.locator('.pointer-light[data-trail="echo"]').waitFor();
+  await page.evaluate(() => {
+    localStorage.removeItem("anvyrith-trail-v2");
+    localStorage.removeItem("anvyrith-trail-reduced");
+    localStorage.setItem("anvyrith-trail", "off");
+    localStorage.setItem("anvyrith-motion", "off");
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Play background animations" })
+    .first()
+    .waitFor();
+  await page.locator('.pointer-light[data-trail="comet"]').waitFor();
+  await click("Play background animations");
+  await page.evaluate(() => localStorage.setItem("anvyrith-trail", "twin"));
+  await page.reload();
+  await page.locator('.pointer-light[data-trail="twin"]').waitFor();
+  await page.evaluate(() => localStorage.removeItem("anvyrith-trail"));
+  console.log("Theme, pause, reduced motion and old preferences passed");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await navShortcuts(page);
   const grid = page.locator(".magic-bento");
