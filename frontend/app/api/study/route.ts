@@ -1,6 +1,6 @@
 import { guestModel, guestGeneration, Upstream } from "@/lib/guest-model";
 import { BodyLimit, boundedText, sameOriginJson } from "@/lib/request-body";
-import { account, origin, personal } from "@/lib/server-account";
+import { account, originFor, personal } from "@/lib/server-account";
 import { lines } from "@/lib/stream";
 import { generate } from "@/lib/router";
 import { access } from "@/lib/routing";
@@ -67,7 +67,8 @@ async function gemini(path: string, body: unknown, timeout: number) {
 type Source = { text: string; doc: number; page?: number };
 export async function POST(req: Request) {
   const fail = (detail: string, code = 400) => reply({ detail }, code);
-  if (!sameOriginJson(req, origin)) return fail("Open the app to run AI.", 403);
+  if (!sameOriginJson(req, originFor(req.headers)))
+    return fail("Open the app to run AI.", 403);
   let user, secret;
   try {
     user = await account();

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  deploymentOrigin,
   hasSession,
   options,
   readerRedirect,
@@ -31,7 +32,12 @@ export async function middleware(req: NextRequest) {
     !url ||
     !key ||
     !hasSession(req.cookies.getAll()) ||
-    req.nextUrl.origin !== process.env.ANVYRITH_ORIGIN
+    req.nextUrl.origin !==
+      deploymentOrigin(
+        req.headers,
+        process.env.ANVYRITH_ORIGIN?.trim(),
+        process.env.ANVYRITH_CUSTOM_ORIGIN,
+      )
   )
     return response;
   const db = createServerClient(url, key, {

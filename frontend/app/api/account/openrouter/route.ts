@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { accountOrigin } from "@/lib/session";
 import { completeLink } from "@/lib/openrouter-link";
-import { account, admin, configured, origin, seal } from "@/lib/server-account";
+import {
+  account,
+  admin,
+  configured,
+  originFor,
+  seal,
+} from "@/lib/server-account";
 
 export const maxDuration = 45;
 
 export async function GET(req: NextRequest) {
+  const origin = originFor(req.headers);
   if (!configured || req.nextUrl.origin !== origin)
     return new Response(null, { status: 404 });
 

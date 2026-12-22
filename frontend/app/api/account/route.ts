@@ -7,6 +7,7 @@ import { googleFailure } from "@/lib/auth-return";
 import { cookies } from "next/headers";
 import {
   origin,
+  originFor,
   configured,
   server,
   account,
@@ -14,17 +15,17 @@ import {
   personal,
   options,
 } from "@/lib/server-account";
+function callbackOrigin(req: NextRequest) {
+  return accountOrigin(req.headers, originFor(req.headers)!);
+}
 function route(req: NextRequest, path: string) {
-  return NextResponse.redirect(
-    new URL(path, accountOrigin(req.headers, origin!)),
-    {
-      status: 303,
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Referrer-Policy": "no-referrer",
-      },
+  return NextResponse.redirect(new URL(path, callbackOrigin(req)), {
+    status: 303,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
     },
-  );
+  });
 }
 function startResponse(req: NextRequest, url: string, json: boolean) {
   return json
@@ -35,13 +36,13 @@ function startResponse(req: NextRequest, url: string, json: boolean) {
     : route(req, url);
 }
 function authorize(req: NextRequest, id: string, json = false) {
-  const { url, cookie } = startLink(accountOrigin(req.headers, origin!), id);
+  const { url, cookie } = startLink(callbackOrigin(req), id);
   const res = startResponse(req, url.href, json);
   res.cookies.set("av-link", cookie, { ...options, maxAge: 1200 });
   return res;
 }
 export async function GET(req: NextRequest) {
-  if (!configured || req.nextUrl.origin !== origin)
+  if (!configured || req.nextUrl.origin !== originFor(req.headers))
     return new Response(null, { status: 404 });
   const p = req.nextUrl.searchParams;
   // Finish any in-flight authorizations issued by the previous deployment.
@@ -59,8 +60,7 @@ export async function GET(req: NextRequest) {
     const { data, error } = await db.auth.exchangeCodeForSession(code);
     if (error || !data.user) throw Error();
     // Sync is independent of the optional personal model connection.
-    if (accountOrigin(req.headers, origin!) !== origin)
-      return route(req, "/docs");
+    if (callbackOrigin(req) !== origin) return route(req, "/docs");
     return (await personal(data.user.id))
       ? route(req, "/chat")
       : authorize(req, data.user.id);
@@ -71,8 +71,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (
     !configured ||
-    req.headers.get("origin") !== origin ||
-    req.nextUrl.origin !== origin
+    req.headers.get("origin") !== req.nextUrl.origin ||
+    req.nextUrl.origin !== originFor(req.headers)
   )
     return new Response(null, { status: 403 });
   const action = req.nextUrl.searchParams.get("action");
@@ -93,8 +93,7 @@ export async function POST(req: NextRequest) {
       const { data, error } = await db.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo:
-            accountOrigin(req.headers, origin!) + "/api/account?action=signed",
+          redirectTo: callbackOrigin(req) + "/api/account?action=signed",
           skipBrowserRedirect: true,
         },
       });

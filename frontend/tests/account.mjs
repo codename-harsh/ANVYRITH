@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   accountOrigin,
   authConfig,
+  deploymentOrigin,
   hasSession,
   readerRedirect,
   readerOrigin,
@@ -144,7 +145,34 @@ test("OpenRouter retries stay distinct from Google sign-in", () => {
   }
 });
 
-test("the app only selects the two configured Google and OpenRouter return origins", () => {
+test("custom domain uses its own callback only on the configured Vercel deployment", () => {
+  const base = config.ANVYRITH_ORIGIN;
+  const custom = "https://anvyrith.dpdns.org";
+  const headers = new Headers({
+    host: "anvyrith.dpdns.org",
+    "x-forwarded-host": "elsewhere.test",
+    "x-anvyrith-entry": "synced-reader",
+  });
+  assert.equal(deploymentOrigin(headers, base, undefined), base);
+  assert.equal(deploymentOrigin(headers, base, "https://elsewhere.test"), base);
+  assert.equal(deploymentOrigin(headers, undefined, custom), undefined);
+  const active = deploymentOrigin(headers, base, custom);
+  assert.equal(active, custom);
+  assert.equal(accountOrigin(headers, active), custom);
+  assert.equal(readerRedirect("GET", headers, new URL(custom)), null);
+  for (const host of [
+    "anvyrith.dpdns.org.evil.test",
+    "dpdns.org",
+    "anvyrith.dpdns.org:8443",
+    "other.dpdns.org",
+    "anvyrith.vercel.app",
+  ]) {
+    const h = new Headers({ host, "x-forwarded-host": "anvyrith.dpdns.org" });
+    assert.equal(deploymentOrigin(h, base, custom), base);
+  }
+});
+
+test("the Vercel host only selects the configured Google and OpenRouter return origins", () => {
   const base = config.ANVYRITH_ORIGIN;
   for (const entry of [
     "",

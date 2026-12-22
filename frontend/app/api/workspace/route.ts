@@ -1,5 +1,5 @@
 import { BodyLimit, boundedText, boundedBytes } from "@/lib/request-body";
-import { account, origin } from "@/lib/server-account";
+import { account, originFor } from "@/lib/server-account";
 import { NextRequest } from "next/server";
 import { catalogue } from "@/lib/router";
 import { eligible } from "@/lib/routing";
@@ -11,14 +11,14 @@ async function handle(r: NextRequest) {
       headers: { "Cache-Control": "private, no-store" },
     });
   try {
-    const a = await account();
+    const origin = originFor(r.headers);
     if (
-      !a ||
-      a.id !== r.headers.get("x-workspace") ||
       r.nextUrl.origin !== origin ||
       (r.method !== "GET" && r.headers.get("origin") !== origin)
     )
       return reject(403);
+    const a = await account();
+    if (!a || a.id !== r.headers.get("x-workspace")) return reject(403);
     let key = r.nextUrl.searchParams.get("k") || "";
     if ((key === "list" || key === "models") && r.method !== "GET")
       return reject(405);

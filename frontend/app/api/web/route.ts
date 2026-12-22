@@ -1,5 +1,5 @@
 import { BodyLimit, boundedText, sameOriginJson } from "@/lib/request-body";
-import { account, origin } from "@/lib/server-account";
+import { account, originFor } from "@/lib/server-account";
 import { lookup } from "@/lib/web-search";
 import { ipAddress } from "@vercel/functions";
 
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       { status, headers: { "Cache-Control": "no-store" } },
     );
   if (
-    !sameOriginJson(req, origin) ||
+    !sameOriginJson(req, originFor(req.headers)) ||
     req.headers.get("x-search-consent") !== "yes"
   )
     return reply("Confirm your search in the studio.", 403);

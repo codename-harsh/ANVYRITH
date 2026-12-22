@@ -2,11 +2,20 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
-import { options, hasSession, sessionName, authConfig } from "./session";
+import {
+  options,
+  hasSession,
+  sessionName,
+  authConfig,
+  deploymentOrigin,
+} from "./session";
 export { options };
 const env = process.env;
 const config = authConfig(env);
 export const { origin, configured } = config;
+export function originFor(headers: Headers) {
+  return deploymentOrigin(headers, origin, env.ANVYRITH_CUSTOM_ORIGIN);
+}
 export async function server() {
   const jar = await cookies();
   return createServerClient(config.url!, config.publishable!, {

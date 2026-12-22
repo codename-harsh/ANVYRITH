@@ -32,12 +32,28 @@ export function authConfig(env: Record<string, string | undefined>) {
 }
 
 export const readerOrigin = "https://anvyrith.deluxedotterel64.chatgpt.site";
-// The edge selects between two fixed callback URLs. It cannot supply a URL,
-// authenticate a user, or replace the verified workspace owner.
+// Only enable the new host after DNS ownership and the OAuth callback have
+// been verified. Never build callback URLs from forwarded headers.
+const customOrigin = "https://anvyrith.dpdns.org";
+export function deploymentOrigin(
+  headers: Headers,
+  canonical: string | undefined,
+  custom: string | undefined,
+) {
+  if (
+    canonical === "https://anvyrith.vercel.app" &&
+    custom?.trim() === customOrigin &&
+    headers.get("host")?.toLowerCase() === "anvyrith.dpdns.org"
+  )
+    return customOrigin;
+  return canonical;
+}
+
 function isReaderRequest(headers: Headers) {
   return headers.get("x-anvyrith-entry") === "synced-reader";
 }
 export function accountOrigin(headers: Headers, canonical: string) {
+  if (canonical === customOrigin) return customOrigin;
   return isReaderRequest(headers) ? readerOrigin : canonical;
 }
 
