@@ -360,14 +360,14 @@ html:not(.day)
 .pointer-beacon:after {
   content: "";
   position: absolute;
-  left: -17px;
-  top: -17px;
-  width: 34px;
-  height: 34px;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 1px solid var(--spark);
   box-shadow:
-    0 0 12px var(--spark),
+    0 0 5px var(--spark),
     inset 0 0 10px color-mix(in srgb, var(--spark) 44%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -400,11 +400,11 @@ html:not(.day)
   background: var(--wash, transparent);
   white-space: nowrap;
 }
-.scene .mast .trail-toggle[aria-pressed="true"] {
+.scene .mast .trail-toggle[data-enabled="true"] {
   color: var(--lav);
   border-color: color-mix(in srgb, var(--lav) 37%, transparent);
 }
-.scene .mast .trail-toggle[aria-pressed="true"] svg {
+.scene .mast .trail-toggle[data-enabled="true"] svg:first-child {
   fill: currentColor;
   filter: drop-shadow(0 0 5px var(--lav));
 }
@@ -414,6 +414,7 @@ html:not(.day)
   }
 }
 @media (max-width: 1120px) {
+  .scene .mast .trail-toggle svg:last-child,
   .scene .mast .trail-toggle span {
     display: none;
   }
@@ -430,6 +431,56 @@ html:not(.day)
 }
 @media (max-width: 365px) {
   .scene .mast .trail-toggle {
+    display: none;
+  }
+}
+
+.trail-wrap {
+  position: relative;
+}
+.scene .mast .trail-options {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 164px;
+  background: #101e22;
+  color: #f2fffc;
+  box-shadow: 0 14px 40px #0005;
+  border: 1px solid #eafffa33;
+  border-radius: 16px;
+  padding: 6px;
+  z-index: 20;
+}
+.scene .mast .trail-options button {
+  display: grid;
+  grid-template-columns: 34px 1fr 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+}
+.scene .mast .trail-options button:is(:hover, :focus-visible) {
+  background: #ffffff13;
+}
+.scene .mast .trail-options button[aria-pressed="true"] {
+  color: #81f4db;
+  background: #46ebca1c;
+}
+@media (max-width: 600px) {
+  .scene .mast .trail-options {
+    right: -35px;
+  }
+}
+@media not all and (any-pointer: fine) {
+  .trail-wrap {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .trail-wrap {
     display: none;
   }
 }

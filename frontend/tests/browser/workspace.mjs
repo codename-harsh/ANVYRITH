@@ -68,7 +68,8 @@ try {
     }
     const px = await ink();
     console.log(path, "active pixels", px);
-    assert.ok(px > 3500);
+    assert.equal(await trail.getAttribute("data-trail"), "fine");
+    assert.ok(px > 40 && px < 2400, "Fine should be visible and narrow");
     await snap("glow" + (idx + 1));
     const target = page
       .locator(
@@ -93,16 +94,34 @@ try {
     await page.mouse.move(700, 215);
     if (idx === 0) {
       await click("Cursor trail");
+      await snap("styles");
+      await click("Off");
       await trail.waitFor({ state: "detached" });
       await page.reload();
       await page.waitForFunction(
         () =>
           document
             .querySelector(".trail-toggle")
-            ?.getAttribute("aria-pressed") === "false",
+            ?.getAttribute("data-enabled") === "false",
       );
+      for (const style of ["Dots", "Twin", "Fine"]) {
+        await click("Cursor trail");
+        await click(style);
+        await page
+          .locator(`.pointer-light[data-trail="${style.toLowerCase()}"]`)
+          .waitFor();
+        await page.mouse.move(100, 220);
+        await page.mouse.move(291, 262, { steps: 8 });
+        assert.ok((await ink()) > 20);
+        await snap(style);
+        if (style === "Twin") {
+          await page.reload();
+          await page.locator('.pointer-light[data-trail="twin"]').waitFor();
+        }
+      }
       await click("Cursor trail");
-      await trail.waitFor();
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator(".trail-options").count(), 0);
       assert.equal(await trail.count(), 1);
       console.log("Trail preference restored");
     }
@@ -128,6 +147,7 @@ try {
   await click("Pause animations");
   await trail.waitFor({ state: "detached" });
   await click("Cursor trail");
+  await click("Fine");
   await trail.waitFor();
   assert.equal(
     await page
@@ -140,6 +160,68 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await trail.waitFor({ state: "detached" });
   console.log("Theme, pause & reduced passed");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await navShortcuts(page);
+  const grid = page.locator(".magic-bento");
+  assert.equal(await grid.getAttribute("data-columns"), "4");
+  assert.equal(await grid.locator(".glass-icon").count(), 6);
+  assert.equal(await grid.locator("a").count(), 10);
+  const first = grid.locator("a.magic-bento__card").first();
+  await first.hover();
+  await page.waitForFunction(
+    () =>
+      Number(
+        document
+          .querySelector("a.magic-bento__card")
+          ?.style.getPropertyValue("--mb-hot"),
+      ) > 0.5,
+  );
+  await snap("shortcuts");
+  await grid.locator('a[href="#quiz"]').click();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Quick quiz", exact: true })
+      .first()
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+
+  const touch = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  touch.on("pageerror", (e) => errors.push(e.message));
+  await navShortcuts(touch);
+  assert.ok(
+    await touch
+      .locator(".glass-icon-label")
+      .evaluateAll(
+        (els) =>
+          els.length === 6 &&
+          els.every((el) => getComputedStyle(el).opacity === "1"),
+      ),
+  );
+  await touch.screenshot({
+    path: dir + "/" + prefix + "-shortcuts-mobile.png",
+  });
+  await touch.locator(".glass-icon").first().tap();
+  await touch.waitForURL(host + "/docs");
+  await touch.close();
+  console.log("Bento spotlight, quiz, touch labels and library link passed");
+  async function navShortcuts(target) {
+    await target.goto(host + "/#shortcuts", {
+      waitUntil: "domcontentloaded",
+      timeout: 45000,
+    });
+    await target.locator(".glass-icon").first().waitFor();
+    await target
+      .locator("#shortcuts")
+      .evaluate((el) =>
+        el.scrollIntoView({ behavior: "instant", block: "center" }),
+      );
+    await target.waitForTimeout(1700);
+  }
   assert.deepEqual(errors, []);
   await page.goto(host + "/docs", {
     waitUntil: "domcontentloaded",

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -407,6 +408,43 @@ function Tour() {
     </section>
   );
 }
+const StudyShortcuts = dynamic(() => import("@/components/study-shortcuts"), {
+  ssr: false,
+});
+
+function Shortcuts() {
+  const ref = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "800px" },
+    );
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <section
+      className="study-launcher"
+      id="shortcuts"
+      ref={ref}
+      aria-label="Study shortcuts"
+    >
+      <div className="story">
+        <small>04 / Study shortcuts</small>
+        <h2>
+          Back to <em>your desk.</em>
+        </h2>
+      </div>
+      <div className="study-grid">{near && <StudyShortcuts />}</div>
+    </section>
+  );
+}
 export default function Home() {
   const ref = useRef<HTMLDivElement>(null);
   const start = useStartPDF();
@@ -457,7 +495,9 @@ export default function Home() {
         }),
       { rootMargin: "0px 0px -4%" },
     );
-    root.querySelectorAll(".story,.lens-signature").forEach((el) => io.observe(el));
+    root
+      .querySelectorAll(".story,.lens-signature")
+      .forEach((el) => io.observe(el));
     root.addEventListener("pointermove", move);
 
     return () => {
@@ -478,6 +518,7 @@ export default function Home() {
       <Flight button={start.button} storage={start.storage} />
       <SampleLab />
       <Tour />
+      <Shortcuts />
       <section className="story end-av">
         <h2>
           Start with <em>a question.</em>

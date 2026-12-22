@@ -5,7 +5,8 @@ import { useEffect, useRef } from "react";
 type Point = { x: number; y: number; at: number };
 
 // One sample per rendered frame keeps the trail the same length on high-polling mice.
-export function PointerLight() {
+export type TrailStyle = "fine" | "dots" | "twin";
+export function PointerLight({ style }: { style: TrailStyle }) {
   const beacon = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -24,7 +25,7 @@ export function PointerLight() {
     const points: Point[] = [];
     const ripples: (Point & { dark: boolean })[] = [];
     const pulseLife = 700;
-    const life = 1060;
+    const life = 420;
     // Cache the soft bloom rather than running a full-screen blur on every move.
     function bloom(dark: boolean) {
       const tile = document.createElement("canvas");
@@ -116,114 +117,77 @@ export function PointerLight() {
       const glow = darkInk ? "#008e80" : "#31ffce";
       const ink = darkInk ? "#00453c" : "#f4fffd";
       ctx.lineCap = "round";
-      // Join adjacent midpoints so a change of direction leaves a smooth curve.
-      const segments = [];
-      let stamps = 0;
-      // Stamps follow distance rather than event frequency for consistent light.
-      for (let i = points.length - 1; i > 0 && stamps < 150; i--) {
+      // Limit the tail in both time and CSS pixels, even on fast flicks.
+      const length = reading ? 105 : 185;
+      let prevX = 0,
+        prevY = 0,
+        travelled = 0,
+        nextDot = 9;
+      ctx.shadowBlur = 4;
+      ctx.shadowColor = glow;
+      for (let i = points.length - 1; i > 0; i--) {
         const a = points[i],
           b = points[i - 1];
-        const distance = Math.hypot(b.x - a.x, b.y - a.y);
-        const steps = Math.ceil(distance / 9);
-        for (let j = 0; j < steps && stamps < 150; j++, stamps++) {
-          const t = j / steps;
-          const w = Math.max(
-            0,
-            Math.min(1, 1 - (now - a.at + (a.at - b.at) * t) / life),
-          );
-          const r = (reading ? 39 : 68) * (0.36 + 0.64 * w);
-          ctx.globalAlpha =
-            0.46 * w * intensity * Math.min(1, distance / steps / 7);
-          ctx.drawImage(
-            wash,
-            a.x + (b.x - a.x) * t - r,
-            a.y + (b.y - a.y) * t - r,
-            2 * r,
-            2 * r,
-          );
-        }
-      }
-      for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1],
-          b = points[i],
-          c = points[i + 1] ?? b;
-        const curve = new Path2D();
-        if (i === 1) curve.moveTo(a.x, a.y);
-        else curve.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2);
-        curve.quadraticCurveTo(b.x, b.y, (b.x + c.x) / 2, (b.y + c.y) / 2);
-        const weight = Math.min(1, 1 - (now - b.at) / life);
-        segments.push({ curve, weight: Math.pow(Math.max(0, weight), 0.78) });
-      }
-      // Soft edge, mint body and a fine contrasting filament.
-      for (const [width, opacity] of [
-        [25, 0.065],
-        [13, 0.18],
-        [7, 0.51],
-        [3.5, 1],
-      ]) {
-        ctx.strokeStyle = width < 4 ? ink : glow;
-        for (const { curve, weight } of segments) {
-          ctx.lineWidth = Math.max(0.35, width * weight);
-          ctx.globalAlpha = opacity * weight * intensity;
-          ctx.stroke(curve);
-        }
-      }
-      // Two delayed strands bend away from the recorded path, then rejoin the tip.
-      if (!reading && points.length > 2) {
-        for (const side of [-1, 1]) {
-          ctx.beginPath();
-          let prevX = 0,
-            prevY = 0;
-          for (let i = 0; i < points.length; i++) {
-            const p = points[i],
-              next = points[i + 1] ?? p,
-              prev = points[i - 1] ?? p;
-            const dx = next.x - prev.x,
-              dy = next.y - prev.y;
-            const len = Math.hypot(dx, dy);
-            const u = Math.max(0, Math.min(1, (now - p.at) / life));
-            const amp =
-              Math.min(19, len * 0.65) *
-              Math.sin(Math.PI * u) *
-              side *
-              (0.72 + 0.28 * Math.sin(11 * u + now * 0.004 + side));
-            const px = p.x - (dy * amp) / (len || 1),
-              py = p.y + (dx * amp) / (len || 1);
-            if (!i) ctx.moveTo(px, py);
-            else
-              ctx.quadraticCurveTo(
-                prevX,
-                prevY,
-                (prevX + px) / 2,
-                (prevY + py) / 2,
-              );
-            prevX = px;
-            prevY = py;
+        const dx = b.x - a.x,
+          dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        if (!dist) continue;
+        const ratio = Math.min(1, (length - travelled) / dist);
+        const weight = Math.max(
+          0,
+          Math.min(1 - (now - a.at) / life, 1 - travelled / length),
+        );
+        ctx.globalAlpha = intensity * weight;
+        if (style === "dots") {
+          while (nextDot <= travelled + dist * ratio) {
+            const t = (nextDot - travelled) / dist;
+            ctx.fillStyle = darkInk ? ink : "#90ffe9";
+            ctx.beginPath();
+            ctx.arc(
+              a.x + dx * t,
+              a.y + dy * t,
+              0.55 + 1.35 * weight,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+            nextDot += 9;
           }
-          ctx.lineTo(head.x, head.y);
-          ctx.strokeStyle = darkInk
-            ? "#06768b"
-            : side > 0
-              ? "#9feaff"
-              : "#58ffd0";
-          ctx.globalAlpha = 0.72 * alpha;
-          ctx.lineWidth = 1.25;
-          ctx.stroke();
+        } else {
+          // Split along the normal so vertical strokes also show two threads.
+          const spread =
+            style === "twin"
+              ? 3 * Math.sin((Math.PI * (travelled + dist * ratio)) / length)
+              : 0;
+          const offsetX = (-dy * spread) / dist,
+            offsetY = (dx * spread) / dist;
+          for (const side of style === "twin" ? [-1, 1] : [0]) {
+            ctx.beginPath();
+            ctx.moveTo(a.x + side * prevX, a.y + side * prevY);
+            ctx.lineTo(
+              a.x + dx * ratio + side * offsetX,
+              a.y + dy * ratio + side * offsetY,
+            );
+            ctx.lineWidth = (side ? 1.25 : 1.7) * (0.3 + 0.7 * weight);
+            ctx.strokeStyle = darkInk ? ink : side > 0 ? "#b6caff" : "#8cffe7";
+            ctx.stroke();
+          }
+          prevX = offsetX;
+          prevY = offsetY;
+        }
+        travelled += dist;
+        if (travelled >= length) {
+          points.splice(0, i - 1);
+          break;
         }
       }
+      ctx.shadowBlur = 0;
       ctx.globalAlpha = alpha * intensity;
-      ctx.drawImage(wash, head.x - 58, head.y - 58, 116, 116);
+      ctx.drawImage(wash, head.x - 12, head.y - 12, 24, 24);
       ctx.beginPath();
-      ctx.arc(head.x, head.y, 2.6, 0, Math.PI * 2);
+      ctx.arc(head.x, head.y, 1.65, 0, Math.PI * 2);
       ctx.fillStyle = ink;
       ctx.fill();
-      if (overLink) {
-        ctx.beginPath();
-        ctx.arc(head.x, head.y, 13, 0, Math.PI * 2);
-        ctx.strokeStyle = glow;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
       if (!frame && age < life) frame = requestAnimationFrame(draw);
     };
     const quiet = (e: PointerEvent) =>
@@ -232,7 +196,7 @@ export function PointerLight() {
     const onLight = (e: PointerEvent) =>
       e.target instanceof Element &&
       !e.target.closest(
-        ".av-tools,.lens-try,.lens-bottom,.lens-signature,.showcase footer",
+        ".study-launcher,.av-tools,.lens-try,.lens-bottom,.lens-signature,.showcase footer",
       ) &&
       document.documentElement.classList.contains("day");
     const move = (e: PointerEvent) => {
@@ -324,10 +288,15 @@ export function PointerLight() {
       window.removeEventListener("blur", reset);
       document.removeEventListener("visibilitychange", reset);
     };
-  }, []);
+  }, [style]);
   return (
     <>
-      <canvas aria-hidden className="pointer-light" ref={ref} />
+      <canvas
+        data-trail={style}
+        aria-hidden
+        className="pointer-light"
+        ref={ref}
+      />
       <span aria-hidden ref={beacon} className="pointer-beacon" hidden />
     </>
   );

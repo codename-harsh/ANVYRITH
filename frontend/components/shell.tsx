@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Menu, X, ArrowUpRight, Instagram, Linkedin } from "lucide-react";
-import { PointerLight } from "./pointer-light";
+import { PointerLight, type TrailStyle } from "./pointer-light";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   MousePointer2,
+  Check,
   ChevronDown,
   HardDrive,
   Cloud,
@@ -48,11 +49,106 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </MotionProvider>
   );
 }
+type TrailChoice = TrailStyle | "off";
+const styles = {
+  fine: "Fine",
+  dots: "Dots",
+  twin: "Twin",
+  off: "Off",
+} as const;
+function TrailMenu({
+  value,
+  onChange,
+}: {
+  value: TrailChoice;
+  onChange: (v: TrailChoice) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function outside(e: PointerEvent) {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  return (
+    <div
+      className="trail-wrap"
+      ref={root}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close();
+      }}
+    >
+      <button
+        ref={trigger}
+        className="trail-toggle"
+        aria-label="Cursor trail"
+        aria-expanded={open}
+        data-enabled={value !== "off"}
+        title={"Cursor trail · " + styles[value]}
+        onClick={() => setOpen(!open)}
+      >
+        <MousePointer2 size={14} />
+        <span>Trail</span>
+        <ChevronDown size={12} />
+      </button>
+      {open && (
+        <div className="trail-options" role="group" aria-label="Trail style">
+          {(Object.keys(styles) as TrailChoice[]).map((key) => (
+            <button
+              key={key}
+              aria-pressed={key === value}
+              onClick={() => {
+                onChange(key);
+                close();
+              }}
+            >
+              <svg
+                width="34"
+                height="18"
+                viewBox="0 0 34 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                aria-hidden
+              >
+                {key === "off" ? (
+                  <path d="M12 4l10 10m0-10L12 14" />
+                ) : (
+                  <>
+                    <path
+                      d="M2 13 Q10 -1 18 8 T32 4"
+                      strokeDasharray={key === "dots" ? "0.6 4" : undefined}
+                    />
+                    {key === "twin" && <path d="M2 13 Q10 5 18 12 T32 4" />}
+                  </>
+                )}
+              </svg>
+              {styles[key]}
+              {key === value && <Check size={14} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 function Content({ children }: { children: React.ReactNode }) {
   const { playing, gentle } = useMotion();
-  const [trail, setTrail] = useState(true);
+  const [trail, setTrail] = useState<TrailChoice>("fine");
   const [trailOnly, setTrailOnly] = useState(false);
-  const trailEnabled = playing ? trail : trailOnly;
+  const active = playing || trailOnly ? trail : "off";
   useEffect(() => {
     setTrailOnly(false);
   }, [playing]);
@@ -61,15 +157,16 @@ function Content({ children }: { children: React.ReactNode }) {
       void navigator.serviceWorker.register("/reconnect.js").catch(() => {});
     }
     try {
-      setTrail(localStorage.getItem("anvyrith-trail") !== "off");
+      const saved = localStorage.getItem("anvyrith-trail");
+      if (saved === "off" || saved === "twin" || saved === "dots")
+        setTrail(saved);
     } catch {}
   }, []);
-  function changeTrail() {
-    const next = !trailEnabled;
-    if (!playing) setTrailOnly(next);
+  function changeTrail(next: TrailChoice) {
+    if (!playing) setTrailOnly(next !== "off");
     setTrail(next);
     try {
-      localStorage.setItem("anvyrith-trail", next ? "on" : "off");
+      localStorage.setItem("anvyrith-trail", next);
     } catch {}
   }
   const path = usePathname();
@@ -88,7 +185,9 @@ function Content({ children }: { children: React.ReactNode }) {
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
-      {trailEnabled && <PointerLight key={"trail:" + path} />}
+      {active !== "off" && (
+        <PointerLight style={active} key={"trail:" + path} />
+      )}
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
           <Mark />
@@ -121,18 +220,7 @@ function Content({ children }: { children: React.ReactNode }) {
           </nav>
         )}
         <div className="flex items-center gap-2 justify-end">
-          <button
-            className="trail-toggle"
-            aria-label="Cursor trail"
-            aria-pressed={trailEnabled}
-            title={
-              trailEnabled ? "Turn off cursor trail" : "Turn on cursor trail"
-            }
-            onClick={changeTrail}
-          >
-            <MousePointer2 size={15} />
-            <span>Trail</span>
-          </button>
+          <TrailMenu key={path} value={active} onChange={changeTrail} />
           <button className="chip glass" onClick={settings} disabled={busy}>
             {ai || profile.id ? <Cloud size={16} /> : <HardDrive size={16} />}
             {profile.connected

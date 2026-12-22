@@ -219,3 +219,44 @@ html:not(.day) .landing .lens-cta:hover :is(span, svg) {
     bottom: 10%;
   }
 }
+
+.landing .study-launcher {
+  margin: 0;
+  padding: clamp(48px, 6vw, 108px) calc(var(--pad) - var(--rim));
+  background: #090d10;
+  color: #f4fbfa;
+  border-radius: var(--curve);
+  scroll-margin-top: 75px;
+}
+.landing .study-launcher > .story {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 36px;
+}
+.landing .study-launcher .story small {
+  color: #a0c6c0;
+}
+.landing .study-launcher h2 em {
+  color: #91e4d9;
+}
+.landing .study-grid {
+  min-height: 412px;
+}
+@media (max-width: 1060px) {
+  .landing .study-grid:empty {
+    min-height: 836px;
+  }
+}
+@media (max-width: 720px) {
+  .landing .study-launcher > .story {
+    display: grid;
+    gap: 14px;
+  }
+}
+@media (max-width: 435px) {
+  .landing .study-grid:empty {
+    min-height: 1110px;
+  }
+}
