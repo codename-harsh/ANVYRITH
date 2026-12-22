@@ -8,6 +8,7 @@ const pages = new Set([
   "/discover",
   "/history",
   "/privacy",
+  "/eval",
 ]);
 const offline = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -147,9 +148,27 @@ self.addEventListener("activate", (event) =>
 );
 self.addEventListener("fetch", (event) => {
   const r = event.request;
-  if (r.method !== "GET" || !AbortSignal.any) return;
+  if (r.method !== "GET") return;
   const url = new URL(r.url);
   if (url.origin !== self.location.origin) return;
+  // Once this update reaches an existing installation, plain bookmarks can
+  // move to the reader even if the old network route goes down again.
+  // Leave query filtering, RSC requests and auth to the server.
+  if (
+    url.origin === "https://anvyrith.vercel.app" &&
+    r.mode === "navigate" &&
+    pages.has(url.pathname) &&
+    !url.search
+  ) {
+    event.respondWith(
+      Response.redirect(
+        "https://anvyrith.deluxedotterel64.chatgpt.site" + url.pathname,
+        308,
+      ),
+    );
+    return;
+  }
+  if (!AbortSignal.any) return;
   const page =
     pages.has(url.pathname) &&
     (r.mode === "navigate" || r.headers.get("RSC") === "1");

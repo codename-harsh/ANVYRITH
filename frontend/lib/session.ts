@@ -34,8 +34,57 @@ export function authConfig(env: Record<string, string | undefined>) {
 export const readerOrigin = "https://anvyrith.deluxedotterel64.chatgpt.site";
 // The edge selects between two fixed callback URLs. It cannot supply a URL,
 // authenticate a user, or replace the verified workspace owner.
+function isReaderRequest(headers: Headers) {
+  return headers.get("x-anvyrith-entry") === "synced-reader";
+}
 export function accountOrigin(headers: Headers, canonical: string) {
-  return headers.get("x-anvyrith-entry") === "synced-reader"
-    ? readerOrigin
-    : canonical;
+  return isReaderRequest(headers) ? readerOrigin : canonical;
+}
+
+const legacyHost = "anvyrith.vercel.app";
+const readerPages = new Set([
+  "/",
+  "/chat",
+  "/docs",
+  "/discover",
+  "/history",
+  "/privacy",
+  "/upload",
+  "/eval",
+]);
+
+// The public reader fetches these same pages from Vercel. Treat its marker
+// solely as a routing hint. Session verification still runs on those requests.
+export function readerRedirect(
+  method: string,
+  headers: Headers,
+  url: Pick<URL, "pathname" | "searchParams">,
+) {
+  if (
+    (method !== "GET" && method !== "HEAD") ||
+    headers.get("host")?.toLowerCase() !== legacyHost ||
+    isReaderRequest(headers) ||
+    headers.get("rsc") === "1" ||
+    !readerPages.has(url.pathname)
+  )
+    return null;
+  const target = new URL(readerOrigin);
+  target.pathname = url.pathname;
+  // Keep study links, never forward arbitrary URLs or OAuth credentials.
+  for (const key of [
+    "doc",
+    "entry",
+    "tool",
+    "via",
+    "sample",
+    "start",
+    "sync",
+    "account",
+    "error",
+    "error_code",
+  ]) {
+    const value = url.searchParams.get(key);
+    if (value !== null) target.searchParams.set(key, value);
+  }
+  return target;
 }

@@ -1,10 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { hasSession, options, sessionName } from "./lib/session";
+import {
+  hasSession,
+  options,
+  readerRedirect,
+  sessionName,
+} from "./lib/session";
 
 // Persist token refreshes before Server Components read the account.
 // API handlers can write their own cookies. Guests never contact Supabase.
 export async function middleware(req: NextRequest) {
+  const target = readerRedirect(req.method, req.headers, req.nextUrl);
+  if (target) {
+    return NextResponse.redirect(target, {
+      status: 308,
+      headers: {
+        "Cache-Control": req.nextUrl.search
+          ? "private, no-store"
+          : "private, max-age=86400",
+        "Referrer-Policy": "no-referrer",
+        Vary: "X-Anvyrith-Entry, RSC",
+      },
+    });
+  }
   let response = NextResponse.next({ request: req });
   const url = process.env.SUPABASE_URL;
   const key =
@@ -46,5 +64,6 @@ export const config = {
     "/discover/:path*",
     "/upload/:path*",
     "/privacy",
+    "/eval",
   ],
 };

@@ -4,6 +4,7 @@ import {
   accountOrigin,
   authConfig,
   hasSession,
+  readerRedirect,
   readerOrigin,
 } from "../lib/session.ts";
 import { authReturn, googleFailure } from "../lib/auth-return.ts";
@@ -14,6 +15,61 @@ const config = {
   SUPABASE_PUBLISHABLE_KEY: "public-test",
   STUDIO_ENCRYPTION_KEY: "f".repeat(64),
 };
+test("legacy page links move to the reader, preserving only study and status parameters", () => {
+  const headers = new Headers({ host: "anvyrith.vercel.app" });
+  for (const path of [
+    "/",
+    "/chat",
+    "/docs",
+    "/history",
+    "/discover",
+    "/upload",
+    "/privacy",
+    "/eval",
+  ]) {
+    const original = new URL(path, config.ANVYRITH_ORIGIN);
+    assert.equal(
+      readerRedirect("HEAD", headers, original).href,
+      readerOrigin + path,
+    );
+  }
+  const url = new URL(
+    "/chat?doc=a%26b&tool=map&code=secret&state=private&access_token=secret&next=https://example.org",
+    config.ANVYRITH_ORIGIN,
+  );
+  assert.equal(
+    readerRedirect("GET", headers, url).href,
+    readerOrigin + "/chat?doc=a%26b&tool=map",
+  );
+});
+
+test("reader origin fetches, APIs, assets and other hosts never redirect", () => {
+  const headers = new Headers({ host: "anvyrith.vercel.app" });
+  const url = new URL("/", config.ANVYRITH_ORIGIN);
+  for (const path of [
+    "/api/account?action=signed",
+    "/api/workspace",
+    "/_next/static/bundle.js",
+    "/reconnect.js",
+    "//example.org",
+  ]) {
+    assert.equal(
+      readerRedirect("GET", headers, new URL(config.ANVYRITH_ORIGIN + path)),
+      null,
+    );
+  }
+  assert.equal(readerRedirect("POST", headers, url), null);
+  for (const override of [
+    { "x-anvyrith-entry": "synced-reader" },
+    { rsc: "1" },
+    { host: new URL(readerOrigin).host },
+    { host: "localhost:3000" },
+  ]) {
+    const request = new Headers({ host: "anvyrith.vercel.app", ...override });
+    assert.equal(readerRedirect("GET", request, url), null);
+  }
+});
+
 test("Vercel integration and manually provisioned Supabase both enable accounts", () => {
   assert.ok(authConfig(config).configured);
   assert.ok(

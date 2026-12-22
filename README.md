@@ -2,7 +2,7 @@
 
 > **Evidence-first multilingual RAG.**
 
-[Open ANVYRITH](https://anvyrith.vercel.app) · [Try the interactive demo](https://anvyrith.vercel.app/#preview)
+[Open ANVYRITH](https://anvyrith.deluxedotterel64.chatgpt.site) · [Try the interactive demo](https://anvyrith.deluxedotterel64.chatgpt.site/#preview)
 
 ANVYRITH combines a personal document studio with an optional shared FastAPI research index. The two workspaces store data separately.
 

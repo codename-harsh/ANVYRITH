@@ -7,8 +7,8 @@ const worker = readFileSync(
   new URL("../public/reconnect.js", import.meta.url),
   "utf8",
 );
-const origin = "https://anvyrith.test";
-function harness(fetch, timers = {}) {
+const testOrigin = "https://anvyrith.test";
+function harness(fetch, timers = {}, origin = testOrigin) {
   let route;
   runInNewContext(worker, {
     self: {
@@ -47,6 +47,39 @@ function harness(fetch, timers = {}) {
     return response;
   };
 }
+test("updated old-domain worker opens bare bookmarks without contacting Vercel", async () => {
+  let gets = 0;
+  const serve = harness(
+    async () => {
+      gets++;
+      return new Response("ok");
+    },
+    {},
+    "https://anvyrith.vercel.app",
+  );
+  for (const path of [
+    "/",
+    "/docs",
+    "/history",
+    "/chat",
+    "/upload",
+    "/discover",
+    "/privacy",
+    "/eval",
+  ]) {
+    const response = await serve(path);
+    assert.equal(response.status, 308);
+    assert.equal(
+      response.headers.get("location"),
+      "https://anvyrith.deluxedotterel64.chatgpt.site" + path,
+    );
+  }
+  assert.equal(gets, 0);
+  assert.equal(serve("/api/account?action=signed"), undefined);
+  assert.equal(serve("/?code=private"), undefined);
+  assert.equal((await serve("/chat?doc=abc")).status, 200);
+  assert.equal(gets, 1);
+});
 test("retry a transport failure once and preserve the requested page", async () => {
   let count = 0;
   const serve = harness(async (req) => {
@@ -54,7 +87,7 @@ test("retry a transport failure once and preserve the requested page", async () 
     return new Response(req.url);
   });
   const res = await serve("/docs?example=yes");
-  assert.equal(await res.text(), origin + "/docs?example=yes");
+  assert.equal(await res.text(), testOrigin + "/docs?example=yes");
   assert.equal(count, 2);
 });
 test("show a private reconnect page without embedding request data", async () => {
