@@ -81,12 +81,13 @@ export default function Privacy() {
           operator and uses Cohere and Gemini.
         </p>
         <p>
-          The public reader on chatgpt.site uses OpenAI Sites and Cloudflare to
-          deliver the app and relay guest requests to Vercel. Google sign-in and
-          account sync stay on anvyrith.vercel.app. Hosting providers and
-          Supabase may process network and diagnostic information such as IP
-          addresses, timestamps and request paths for hosting, reliability and
-          abuse prevention.
+          The chatgpt.site address uses OpenAI Sites and Cloudflare to deliver
+          the app and relay requests, including sign-in and synced documents, to
+          the ANVYRITH backend on Vercel. Both addresses use the same Supabase
+          account and cloud library. Each address has its own sign-in cookies.
+          Hosting providers and Supabase may process network and diagnostic
+          information such as IP addresses, timestamps and request paths for
+          hosting, reliability and abuse prevention.
         </p>
       </section>
       <section>

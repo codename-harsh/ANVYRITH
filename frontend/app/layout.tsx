@@ -31,8 +31,7 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const user = await account().catch(() => undefined);
-  // This is only a display hint. API access still requires the canonical origin
-  // and a verified account. The reader does not forward session cookies.
+  // Older reader deployments did not forward account sessions. Keep them guest-only.
   const publicReader =
     user === null &&
     (await headers()).get("x-anvyrith-entry") === "public-reader";

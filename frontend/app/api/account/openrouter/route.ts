@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { accountOrigin } from "@/lib/session";
 import { completeLink } from "@/lib/openrouter-link";
 import { account, admin, configured, origin, seal } from "@/lib/server-account";
 
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
   );
   // Never include the request URL, provider response, code or user in logs.
   if (result !== "connected") console.warn("OpenRouter link", result);
-  const destination = new URL("/chat", origin);
+  const destination = new URL("/chat", accountOrigin(req.headers, origin!));
   if (result !== "connected") destination.searchParams.set("account", result);
   const response = NextResponse.redirect(destination, {
     status: 303,

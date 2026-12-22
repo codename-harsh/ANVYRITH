@@ -2,6 +2,7 @@ import { boundedText } from "@/lib/request-body";
 import { NextRequest, NextResponse } from "next/server";
 import { startLink } from "@/lib/openrouter-link";
 import { GET as openRouterCallback } from "./openrouter/route";
+import { accountOrigin } from "@/lib/session";
 import { googleFailure } from "@/lib/auth-return";
 import { cookies } from "next/headers";
 import {
@@ -13,26 +14,29 @@ import {
   personal,
   options,
 } from "@/lib/server-account";
-function route(path: string) {
-  return NextResponse.redirect(new URL(path, origin), {
-    status: 303,
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Referrer-Policy": "no-referrer",
+function route(req: NextRequest, path: string) {
+  return NextResponse.redirect(
+    new URL(path, accountOrigin(req.headers, origin!)),
+    {
+      status: 303,
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+      },
     },
-  });
+  );
 }
-function startResponse(url: string, json: boolean) {
+function startResponse(req: NextRequest, url: string, json: boolean) {
   return json
     ? NextResponse.json(
         { url },
         { headers: { "Cache-Control": "private, no-store" } },
       )
-    : route(url);
+    : route(req, url);
 }
-function authorize(id: string, json = false) {
-  const { url, cookie } = startLink(origin!, id);
-  const res = startResponse(url.href, json);
+function authorize(req: NextRequest, id: string, json = false) {
+  const { url, cookie } = startLink(accountOrigin(req.headers, origin!), id);
+  const res = startResponse(req, url.href, json);
   res.cookies.set("av-link", cookie, { ...options, maxAge: 1200 });
   return res;
 }
@@ -49,16 +53,19 @@ export async function GET(req: NextRequest) {
     p.has("error") ||
     p.has("error_code")
   )
-    return route("/chat?account=" + googleFailure(p));
+    return route(req, "/chat?account=" + googleFailure(p));
   try {
     const db = await server();
     const { data, error } = await db.auth.exchangeCodeForSession(code);
     if (error || !data.user) throw Error();
+    // Sync is independent of the optional personal model connection.
+    if (accountOrigin(req.headers, origin!) !== origin)
+      return route(req, "/docs");
     return (await personal(data.user.id))
-      ? route("/chat")
-      : authorize(data.user.id);
+      ? route(req, "/chat")
+      : authorize(req, data.user.id);
   } catch {
-    return route("/chat?account=error");
+    return route(req, "/chat?account=error");
   }
 }
 export async function POST(req: NextRequest) {
@@ -80,13 +87,14 @@ export async function POST(req: NextRequest) {
       for (const c of jar.getAll())
         if (c.name.startsWith("av-auth") || c.name === "av-link")
           jar.delete(c.name);
-      return route("/");
+      return route(req, "/");
     }
     if (action === "google") {
       const { data, error } = await db.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: origin + "/api/account?action=signed",
+          redirectTo:
+            accountOrigin(req.headers, origin!) + "/api/account?action=signed",
           skipBrowserRedirect: true,
         },
       });
@@ -95,11 +103,11 @@ export async function POST(req: NextRequest) {
         new URL(data.url).origin !== new URL(process.env.SUPABASE_URL!).origin
       )
         throw Error();
-      return startResponse(data.url, json);
+      return startResponse(req, data.url, json);
     }
     const a = await account();
     if (!a) throw Error();
-    if (action === "connect") return authorize(a.id, json);
+    if (action === "connect") return authorize(req, a.id, json);
     if (action === "disconnect") {
       (await cookies()).delete("av-link");
       const { error } = await admin()
@@ -107,7 +115,7 @@ export async function POST(req: NextRequest) {
         .delete()
         .eq("owner", a.id);
       if (error) throw Error();
-      return route("/chat");
+      return route(req, "/chat");
     }
     if (
       action === "delete" &&
@@ -126,11 +134,11 @@ export async function POST(req: NextRequest) {
       }
       if ((await admin().auth.admin.deleteUser(a.id)).error) throw Error();
       await db.auth.signOut({ scope: "local" });
-      return route("/");
+      return route(req, "/");
     }
   } catch {
     if (json) return new Response(null, { status: 503 });
-    return route("/chat?account=error");
+    return route(req, "/chat?account=error");
   }
   return new Response(null, { status: 400 });
 }

@@ -30,3 +30,12 @@ export function authConfig(env: Record<string, string | undefined>) {
   );
   return { origin, url, publishable, secret, configured };
 }
+
+export const readerOrigin = "https://anvyrith.deluxedotterel64.chatgpt.site";
+// The edge selects between two fixed callback URLs. It cannot supply a URL,
+// authenticate a user, or replace the verified workspace owner.
+export function accountOrigin(headers: Headers, canonical: string) {
+  return headers.get("x-anvyrith-entry") === "synced-reader"
+    ? readerOrigin
+    : canonical;
+}

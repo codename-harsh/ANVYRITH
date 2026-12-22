@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { authConfig, hasSession } from "../lib/session.ts";
+import {
+  accountOrigin,
+  authConfig,
+  hasSession,
+  readerOrigin,
+} from "../lib/session.ts";
 import { authReturn, googleFailure } from "../lib/auth-return.ts";
 const config = {
   ANVYRITH_ORIGIN: "https://anvyrith.vercel.app",
@@ -81,4 +86,25 @@ test("OpenRouter retries stay distinct from Google sign-in", () => {
     assert.match(notice.message, /OpenRouter/);
     assert.equal(notice.href, page);
   }
+});
+
+test("the app only selects the two configured Google and OpenRouter return origins", () => {
+  const base = config.ANVYRITH_ORIGIN;
+  for (const entry of [
+    "",
+    "public-reader",
+    "https://other.test",
+    "synced-reader-extra",
+  ]) {
+    const h = new Headers({
+      "x-anvyrith-entry": entry,
+      "x-forwarded-host": "other.test",
+    });
+    assert.equal(accountOrigin(h, base), base);
+  }
+  assert.equal(
+    accountOrigin(new Headers({ "x-anvyrith-entry": "synced-reader" }), base),
+    readerOrigin,
+  );
+  assert.equal(readerOrigin, "https://anvyrith.deluxedotterel64.chatgpt.site");
 });
