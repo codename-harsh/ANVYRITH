@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/reconnect.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
+      },
       ...[
         ...[1, 2, 3, 4].flatMap((i) => [
           `/glass-${i}.webp`,

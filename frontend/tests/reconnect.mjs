@@ -8,7 +8,7 @@ const worker = readFileSync(
   "utf8",
 );
 const origin = "https://anvyrith.test";
-function harness(fetch) {
+function harness(fetch, timers = {}) {
   let route;
   runInNewContext(worker, {
     self: {
@@ -26,6 +26,7 @@ function harness(fetch) {
       if (ms < 1000) fn();
     },
     clearTimeout() {},
+    ...timers,
   });
   return (path, opts = {}) => {
     let response;
@@ -82,5 +83,95 @@ test("do not retry HTTP errors, intercept API requests, or submit a mutation", a
   assert.equal(serve("/api/workspace"), undefined);
   assert.equal(serve("/chat", { method: "POST" }), undefined);
   assert.equal(serve("https://example.test/"), undefined);
+  assert.equal(count, 1);
+});
+
+test("bound slow handshakes and retry once with a fresh signal", async () => {
+  const timers = new Map(),
+    deadlines = [],
+    signals = [];
+  const serve = harness(
+    async (_, { signal }) => {
+      signals.push(signal);
+      if (signals.length === 2) return new Response("restored");
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        }),
+      );
+    },
+    {
+      setTimeout(fn, ms) {
+        deadlines.push(ms);
+        timers.set(ms, fn);
+        if (ms < 1000) fn();
+        return ms;
+      },
+      clearTimeout(id) {
+        timers.delete(id);
+      },
+    },
+  );
+  const pending = serve("/history");
+  timers.get(4500)();
+  assert.equal(await (await pending).text(), "restored");
+  assert.deepEqual(deadlines, [4500, 300, 7000]);
+  assert.equal(signals[0].aborted, true);
+  assert.equal(signals[1].aborted, false);
+  assert.equal(timers.has(7000), false);
+});
+
+test("retry transient gateway failures without ignoring Retry-After", async () => {
+  for (const code of [502, 503, 504]) {
+    let count = 0;
+    const serve = harness(async () =>
+      ++count === 1 ? new Response(null, { status: code }) : new Response("ok"),
+    );
+    assert.equal(await (await serve("/docs")).text(), "ok");
+    assert.equal(count, 2);
+  }
+  let count = 0;
+  const backoff = harness(async () => {
+    count++;
+    return new Response(null, {
+      status: 503,
+      headers: { "retry-after": "75" },
+    });
+  });
+  assert.equal((await backoff("/")).headers.get("retry-after"), "75");
+  assert.equal(count, 1);
+});
+
+test("retry static bundles without replacing non-HTML data with a document", async () => {
+  let count = 0;
+  const serve = harness(async () => {
+    count++;
+    return new Response(null, { status: 504 });
+  });
+  const opts = { mode: "cors", destination: "script" };
+  const asset = await serve("/_next/static/chunks/home.js", opts);
+  assert.equal(asset.status, 504);
+  assert.equal(count, 2);
+  assert.equal(serve("/other.js", opts), undefined);
+  assert.equal(serve("/api/study", opts), undefined);
+  assert.equal(serve("/?code=example"), undefined);
+  assert.equal(serve("/?account=connected"), undefined);
+  assert.equal(serve("/api/account?action=google"), undefined);
+  assert.equal(serve("/api/study", { method: "POST" }), undefined);
+  assert.equal(serve("/chat", { method: "HEAD" }), undefined);
+  assert.equal(count, 2);
+});
+
+test("do not restart a cancelled navigation", async () => {
+  const controller = new AbortController();
+  let count = 0;
+  const serve = harness(async () => {
+    count++;
+    controller.abort();
+    throw controller.signal.reason;
+  });
+  await assert.rejects(serve("/docs", { signal: controller.signal }), {
+    name: "AbortError",
+  });
   assert.equal(count, 1);
 });

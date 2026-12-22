@@ -154,7 +154,15 @@ function Content({ children }: { children: React.ReactNode }) {
   }, [playing]);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/reconnect.js").catch(() => {});
+      // Clear the reload guard only after a successful page has hydrated.
+      if (window.history.state?.avReconnecting) {
+        const state = { ...window.history.state };
+        delete state.avReconnecting;
+        window.history.replaceState(state, "");
+      }
+      void navigator.serviceWorker
+        .register("/reconnect.js", { updateViaCache: "none" })
+        .catch(() => {});
     }
     try {
       const saved = localStorage.getItem("anvyrith-trail");
