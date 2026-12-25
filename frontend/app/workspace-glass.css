@@ -1,4 +1,60 @@
 /* A soft edge around the title scene, with the same lighting as the home page. */
+.optic-sheets {
+  display: none;
+}
+/* No WebGL or video playback. Keep the stack moving with composited layers. */
+.scene [data-optics="sheets"] > .optic-sheets {
+  position: absolute;
+  inset: 36% 0 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #296568, #091c22 73%);
+  mask-image: linear-gradient(transparent, black 26%);
+  overflow: hidden;
+  pointer-events: none;
+}
+.day .scene [data-optics="sheets"] > .optic-sheets {
+  background: radial-gradient(ellipse, #5ca59e, #deeeeb 73%);
+}
+.workspace [data-optics="sheets"] > .optic-sheets {
+  inset: 0 0 0 48%;
+  mask-image: linear-gradient(90deg, transparent, black 26%);
+}
+.scene [data-optics="sheets"] > .optic-sheets i {
+  position: absolute;
+  width: min(62%, 76vh);
+  aspect-ratio: 1.3;
+  border-radius: 14%;
+  border: 2px solid #cafffa;
+  background: linear-gradient(
+    137deg,
+    #6ee6cf,
+    #0b4348 34%,
+    #68dccb 59%,
+    #104046 80%
+  );
+  box-shadow:
+    0 11px 1px #0c555b,
+    0 17px 30px #04222899,
+    inset 0 0 25px #bffff5;
+  animation: glass-fan 4s ease-in-out infinite alternate !important;
+}
+.scene [data-optics="sheets"] > .optic-sheets i:nth-child(2) {
+  translate: 0 -7%;
+  animation-delay: -1s !important;
+}
+.scene [data-optics="sheets"] > .optic-sheets i:last-child {
+  translate: 0 -14%;
+  animation-delay: -2s !important;
+}
+@keyframes glass-fan {
+  from {
+    transform: translateY(9%) rotateX(65deg) rotateZ(24deg);
+  }
+  to {
+    transform: translateY(13%) rotateX(71deg) rotateZ(55deg);
+  }
+}
 .workspace .workspace-title > .workspace-lens {
   isolation: isolate;
   box-shadow: inset 0 0 0 1px #a6f8ec20;

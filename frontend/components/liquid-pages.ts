@@ -2,7 +2,7 @@
 // water and reflections share the same moving light and pointer displacement.
 export const liquidPages = `precision highp float;
 uniform vec2 size,cursor;
-uniform float time,scroll,night,section,still;
+uniform float time,scroll,night,section;
 uniform vec3 touch;
 float spot(float v,float w){float k=v/w;return exp(-k*k);}
 vec3 metal(float a,float b,float t){
@@ -28,7 +28,7 @@ void main(){
  bool search=section>2.5&&section<3.5;
  bool clockFace=section>3.5;
  float narrow=1.-smoothstep(1.45,2.85,size.x/size.y);
- float t=time*(1.-still)+max(section-1.,0.)*1.7;
+ float t=time+max(section-1.,0.)*1.7;
  // The stack opens in a travelling fan, then settles back into alignment.
  float opening=1.-smoothstep(.0,2.35,t);
  float fan=.5-.5*cos(t*.84);
@@ -151,10 +151,7 @@ void main(){
    col=mix(mix(vec3(.875,.95,.933),vec3(.031,.054,.069),night),col,smoothstep(.34,.54,uv.x));
    col+=vec3(.26,.47,.44)*tap;
  }else col+=vec3(.55,.95,.92)*tap*.45;
- if(still>.5){
-   float glow=.5+.5*sin(time*.72+q.x*3.);
-   col+=vignette*glow*vec3(.022,.076,.073)*(.4+.6*night);
- }
+
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
  gl_FragColor=vec4(col+(noise-.5)*.012,1.);
 }`;

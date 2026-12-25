@@ -51,7 +51,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 }
 type TrailChoice = TrailStyle | "off";
 const styles = { ...trailNames, off: "Off" } as const;
-const trailKey = "anvyrith-trail-v2";
+const trailKey = "anvyrith-trail-v3";
 const defaultStyle: TrailStyle = "comet";
 
 function TrailSwatch({ style }: { style: TrailChoice }) {
@@ -177,15 +177,6 @@ function TrailMenu({
 function Content({ children }: { children: React.ReactNode }) {
   const { playing, gentle } = useMotion();
   const [trail, setTrail] = useState<TrailChoice>(defaultStyle);
-  const [allowReduced, setAllowReduced] = useState(false);
-  // Cursor preferences are independent of the page artwork's play/pause switch.
-  const active = gentle && !allowReduced ? "off" : trail;
-  useEffect(() => {
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const reset = () => setAllowReduced(false);
-    reduced.addEventListener("change", reset);
-    return () => reduced.removeEventListener("change", reset);
-  }, []);
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       // Clear the reload guard only after a successful page has hydrated.
@@ -202,26 +193,20 @@ function Content({ children }: { children: React.ReactNode }) {
       const saved = localStorage.getItem(trailKey);
       if (saved && Object.hasOwn(styles, saved)) {
         setTrail(saved as TrailChoice);
-        setAllowReduced(
-          saved !== "off" &&
-            localStorage.getItem("anvyrith-trail-reduced") === "allow",
-        );
       } else {
-        // Keep previously selected styles, but start the new independent control on by default.
-        const prior = localStorage.getItem("anvyrith-trail");
-        if (prior === "fine" || prior === "dots" || prior === "twin")
-          setTrail(prior);
+        // Preserve a chosen style, but retire the old system-dependent Off state.
+        const prior =
+          localStorage.getItem("anvyrith-trail-v2") ??
+          localStorage.getItem("anvyrith-trail");
+        if (prior && Object.hasOwn(trailNames, prior))
+          setTrail(prior as TrailStyle);
       }
     } catch {}
   }, []);
   function changeTrail(next: TrailChoice) {
-    setAllowReduced(gentle && next !== "off");
     setTrail(next);
     try {
       localStorage.setItem(trailKey, next);
-      if (gentle && next !== "off")
-        localStorage.setItem("anvyrith-trail-reduced", "allow");
-      else localStorage.removeItem("anvyrith-trail-reduced");
     } catch {}
   }
   const path = usePathname();
@@ -240,9 +225,7 @@ function Content({ children }: { children: React.ReactNode }) {
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
-      {active !== "off" && (
-        <PointerLight style={active} key={"trail:" + path} />
-      )}
+      {trail !== "off" && <PointerLight style={trail} key={"trail:" + path} />}
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
           <Mark />
@@ -275,7 +258,7 @@ function Content({ children }: { children: React.ReactNode }) {
           </nav>
         )}
         <div className="flex items-center gap-2 justify-end">
-          <TrailMenu key={path} value={active} onChange={changeTrail} />
+          <TrailMenu key={path} value={trail} onChange={changeTrail} />
           <button className="chip glass" onClick={settings} disabled={busy}>
             {ai || profile.id ? <Cloud size={16} /> : <HardDrive size={16} />}
             {profile.connected

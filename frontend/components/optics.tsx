@@ -6,37 +6,40 @@ import { useMotion } from "./motion";
 export function Optics({ section = 0 }: { section?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const fallback = useRef<HTMLVideoElement>(null);
-  const { playing, gentle } = useMotion();
+  const { playing } = useMotion();
   useEffect(() => {
     const el = canvas.current!;
     if (!playing) return;
-    // A reduced-motion visit keeps the paper still. Only its light changes.
-    const still =
-      gentle || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The interactive glass has its own pause control. System motion settings
+    // still govern transitions, parallax and the rest of the reading interface.
     const video = fallback.current;
     let fallbackCleanup: (() => void) | undefined;
     // The poster still has its own light when video autoplay or WebGL is blocked.
     el.parentElement?.setAttribute("data-optics", "waiting");
+    function showSheets() {
+      if (el.parentElement?.dataset.optics === "waiting")
+        el.parentElement.dataset.optics = "sheets";
+    }
     function startFilm() {
       if (
-        still ||
         !video ||
         fallbackCleanup ||
         (navigator as Navigator & { connection?: { saveData?: boolean } })
           .connection?.saveData
       )
-        return;
+        return showSheets();
       const film = video;
       let onscreen = false;
       const resume = () => {
         if (document.hidden || !onscreen) film.pause();
-        else void film.play().catch(() => {});
+        else void film.play().catch(showSheets);
       };
       const ready = () => {
         el.parentElement?.setAttribute("data-optics", "film");
         film.style.opacity = "1";
       };
       film.muted = true;
+      film.addEventListener("error", showSheets);
       film.addEventListener("playing", ready);
       film.src = "/liquid-pages.mp4";
       const io = new IntersectionObserver(([entry]) => {
@@ -50,6 +53,7 @@ export function Optics({ section = 0 }: { section?: number }) {
         film.pause();
         film.style.opacity = "0";
         film.removeEventListener("playing", ready);
+        film.removeEventListener("error", showSheets);
         document.removeEventListener("visibilitychange", resume);
       };
     }
@@ -116,7 +120,6 @@ export function Optics({ section = 0 }: { section?: number }) {
         id = 0,
         visible = false;
       gl.uniform1f(loc("section"), section);
-      gl.uniform1f(loc("still"), still ? 1 : 0);
       const night = loc("night");
       const setLighting = () =>
         gl.uniform1f(
@@ -157,11 +160,8 @@ export function Optics({ section = 0 }: { section?: number }) {
         if (px >= 0 && px <= 1 && py >= 0 && py <= 1)
           gl.uniform3f(tap, px, py, Math.max(0.01, t));
       };
-      const interval = still
-        ? 83
-        : section || matchMedia("(pointer:coarse)").matches
-          ? 32
-          : 16;
+      const interval =
+        section || matchMedia("(pointer:coarse)").matches ? 32 : 16;
       const paint = (now: number) => {
         if (now - last >= interval) {
           if (last && now - last > Math.max(70, interval * 1.6)) {
@@ -177,10 +177,7 @@ export function Optics({ section = 0 }: { section?: number }) {
           sy += (y - sy) * 0.072;
           gl.uniform2f(cursor, sx, sy);
           gl.uniform1f(time, t);
-          gl.uniform1f(
-            progress,
-            still ? 0 : Math.min(1, window.scrollY / innerHeight),
-          );
+          gl.uniform1f(progress, Math.min(1, window.scrollY / innerHeight));
           gl.drawArrays(gl.TRIANGLES, 0, 3);
           if (el.style.opacity !== "1") {
             el.parentElement?.setAttribute("data-optics", "glass");
@@ -215,9 +212,8 @@ export function Optics({ section = 0 }: { section?: number }) {
       ro.observe(el);
       observe.observe(el);
       document.addEventListener("visibilitychange", resume);
-      if (!still) window.addEventListener("pointermove", move);
-      if (tap && !still)
-        window.addEventListener("pointerdown", press, { passive: true });
+      window.addEventListener("pointermove", move);
+      if (tap) window.addEventListener("pointerdown", press, { passive: true });
       el.addEventListener("webglcontextlost", resume);
       return () => {
         cancelAnimationFrame(id);
@@ -254,7 +250,7 @@ export function Optics({ section = 0 }: { section?: number }) {
       fallbackCleanup?.();
       stage?.removeAttribute("data-optics");
     };
-  }, [playing, gentle, section]);
+  }, [playing, section]);
   return (
     <>
       <video
@@ -267,6 +263,11 @@ export function Optics({ section = 0 }: { section?: number }) {
         ref={fallback}
       />
       <canvas ref={canvas} aria-hidden className="optic-canvas" />
+      <div className="optic-sheets" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
     </>
   );
 }

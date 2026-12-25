@@ -187,12 +187,15 @@ try {
   await click("Play background animations");
   await trail.waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await trail.waitFor({ state: "detached" });
+  await page
+    .locator('.scene[data-motion="off"] .pointer-light[data-trail="fine"]')
+    .waitFor();
   await click("Cursor trail");
   await click("Echo");
   await page.reload();
   await page.locator('.pointer-light[data-trail="echo"]').waitFor();
   await page.evaluate(() => {
+    localStorage.removeItem("anvyrith-trail-v3");
     localStorage.removeItem("anvyrith-trail-v2");
     localStorage.removeItem("anvyrith-trail-reduced");
     localStorage.setItem("anvyrith-trail", "off");

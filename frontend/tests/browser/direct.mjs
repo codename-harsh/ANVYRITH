@@ -17,14 +17,15 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
-    reducedMotion: "no-preference",
+    reducedMotion: "reduce",
     viewport: { width: 1280, height: 800 },
   });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(() =>
-    localStorage.setItem("anvyrith-motion", "off"),
-  );
+  await page.addInitScript(() => {
+    localStorage.setItem("anvyrith-motion", "off");
+    localStorage.setItem("anvyrith-trail-v2", "off");
+  });
   async function direct(path) {
     const r = await page.goto(host + path, { waitUntil: "domcontentloaded" });
     assert.equal(r.status(), 200);
@@ -42,8 +43,59 @@ try {
     await page.waitForTimeout(600);
     assert.ok(!a.equals(await page.screenshot({ clip })));
   }
-  await moving();
+  // Cold visit with Windows animations disabled. A soft brightness pulse
+  // changes channels by at most 20, so require actual movement of the glass.
+  const trail = page.locator('.pointer-light[data-trail="comet"]');
+  await trail.waitFor();
+  // Compare composited frames, since WebGL may discard its drawing buffer.
+  const capture = async () =>
+    (await page.screenshot({ clip })).toString("base64");
+  const first = await capture();
+  await page.waitForTimeout(950);
+  const motion = await page.evaluate(
+    async (frames) => {
+      const probe = document.createElement("canvas");
+      probe.width = 100;
+      probe.height = 60;
+      const ctx = probe.getContext("2d");
+      const [a, b] = await Promise.all(
+        frames.map(async (data) => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + data;
+          await img.decode();
+          ctx.drawImage(img, 0, 0, 100, 60);
+          return ctx.getImageData(0, 0, 100, 60).data;
+        }),
+      );
+      let changed = 0;
+      for (let i = 1; i < a.length; i += 4)
+        if (Math.abs(a[i] - b[i]) > 40) changed++;
+      return changed;
+    },
+    [first, await capture()],
+  );
+  assert.ok(motion > 80, "glass geometry must animate, not just the light");
+  console.log("Autoplay on reduced-motion desktop, changed samples", motion);
   await page.screenshot({ path: join(dir, "home.png") });
+  await page.mouse.move(380, 460);
+  await trail.evaluate((el) => {
+    window.addEventListener(
+      "pointermove",
+      () =>
+        requestAnimationFrame(() => {
+          const pixels = el
+            .getContext("2d")
+            .getImageData(0, 0, el.width, el.height).data;
+          el.dataset.drawn = String(
+            pixels.some((alpha, i) => i % 4 === 3 && alpha > 32),
+          );
+        }),
+      { once: true },
+    );
+  });
+  await page.mouse.move(570, 515, { steps: 8 });
+  await page.locator('.pointer-light[data-drawn="true"]').waitFor();
+  console.log("Comet drew on mouse movement before any click");
   await page
     .getByRole("button", { name: "Pause background animations" })
     .first()
@@ -51,12 +103,11 @@ try {
   await glass.waitFor({ state: "detached" });
   await page.reload({ waitUntil: "domcontentloaded" });
   await glass.waitFor();
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await trail.waitFor();
   await page.locator('.landing[data-paused="true"]').waitFor();
-  await glass.waitFor();
   await page.waitForTimeout(500);
   await moving();
-  assert.equal(await page.locator(".pointer-light").count(), 0);
+  assert.equal(await trail.count(), 1);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 390, height: 844 });
   await glass.waitFor();
@@ -74,7 +125,7 @@ try {
     "Direct navigation, returning visitor, autoplay, pause, reduced motion and mobile passed",
   );
 
-  const fallback = await browser.newPage({ reducedMotion: "no-preference" });
+  const fallback = await browser.newPage({ reducedMotion: "reduce" });
   await fallback.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
@@ -84,13 +135,19 @@ try {
       Promise.reject(new Error("blocked"));
   });
   await fallback.goto(host, { waitUntil: "domcontentloaded" });
-  await fallback.locator('.liquid-stage[data-optics="waiting"]').waitFor();
+  const sheet = fallback
+    .locator('.liquid-stage[data-optics="sheets"] .optic-sheets i')
+    .first();
+  await sheet.waitFor();
   assert.equal(
-    await fallback
-      .locator(".liquid-stage")
-      .evaluate((el) => getComputedStyle(el, "::after").animationName),
-    "poster-light",
+    await sheet.evaluate((el) => getComputedStyle(el).animationName),
+    "glass-fan",
   );
+  await fallback
+    .getByRole("button", { name: "Pause background animations" })
+    .first()
+    .click();
+  await sheet.waitFor({ state: "hidden" });
   console.log("Blocked autoplay and missing WebGL fallback passed");
 } finally {
   await browser.close();
