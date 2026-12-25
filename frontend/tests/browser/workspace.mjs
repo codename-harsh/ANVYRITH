@@ -42,13 +42,22 @@ try {
   };
   const trail = page.locator(".pointer-light"),
     beacon = page.locator(".pointer-beacon");
-  const ink = async () =>
+  // Read the frame while the pointer is moving. A locator round trip on a
+  // software GPU can take longer than the trail's entire 420 ms lifetime.
+  const trackInk = () =>
     trail.evaluate((el) => {
-      let d = el.getContext("2d").getImageData(0, 0, el.width, el.height).data,
-        n = 0;
-      for (let i = 3; i < d.length; i += 4) if (d[i] > 29) n++;
-      return n;
+      const sample = () =>
+        requestAnimationFrame(() => {
+          let d = el
+              .getContext("2d")
+              .getImageData(0, 0, el.width, el.height).data,
+            n = 0;
+          for (let i = 3; i < d.length; i += 4) if (d[i] > 29) n++;
+          el.dataset.ink = String(n);
+        });
+      window.addEventListener("pointermove", sample, { once: true });
     });
+  const ink = async () => Number(await trail.getAttribute("data-ink"));
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   for (let [idx, path] of paths.entries()) {
@@ -64,6 +73,7 @@ try {
     assert.ok(!f1.equals(f2));
     await page.mouse.move(92, 322);
     for (let i = 1; i <= 31; i++) {
+      if (i === 18) await trackInk();
       await page.mouse.move(92 + i * 25, 300 + Math.sin(i * 0.242) * 83);
     }
     const px = await ink();
@@ -119,6 +129,7 @@ try {
           .locator(`.pointer-light[data-trail="${style.toLowerCase()}"]`)
           .waitFor();
         await page.mouse.move(100, 220);
+        await trackInk();
         await page.mouse.move(291, 262, { steps: 8 });
         await page.evaluate(
           () =>

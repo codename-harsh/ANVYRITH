@@ -126,17 +126,26 @@ export function Optics({ section = 0 }: { section?: number }) {
       setLighting();
       const theme = new MutationObserver(setLighting);
       theme.observe(document.documentElement, { attributeFilter: ["class"] });
+      // Protect input latency on software renderers and low-power GPUs. Lower
+      // only the decorative surface resolution, never the text or pointer.
+      let density = 1;
+      let slowFrames = 0;
       const resize = () => {
         const w = el.clientWidth,
           h = el.clientHeight;
         if (!w || !h) return;
-        const ratio = Math.min(
-          devicePixelRatio,
-          1.65,
-          Math.sqrt((section ? 1500000 : 1230000) / (w * h)),
-        );
-        el.width = Math.round(w * ratio);
-        el.height = Math.round(h * ratio);
+        const ratio =
+          density *
+          Math.min(
+            devicePixelRatio,
+            1.65,
+            Math.sqrt((section ? 1500000 : 1230000) / (w * h)),
+          );
+        const width = Math.max(1, Math.round(w * ratio));
+        const height = Math.max(1, Math.round(h * ratio));
+        if (el.width === width && el.height === height && last) return;
+        el.width = width;
+        el.height = height;
         gl.viewport(0, 0, el.width, el.height);
         gl.uniform2f(size, el.width, el.height);
       };
@@ -155,6 +164,13 @@ export function Optics({ section = 0 }: { section?: number }) {
           : 16;
       const paint = (now: number) => {
         if (now - last >= interval) {
+          if (last && now - last > Math.max(70, interval * 1.6)) {
+            if (++slowFrames >= 4 && density > 0.4) {
+              density = Math.max(0.4, density * 0.7);
+              slowFrames = 0;
+              resize();
+            }
+          } else slowFrames = 0;
           t += Math.min(120, now - last) / 1000;
           last = now;
           sx += (x - sx) * 0.072;
@@ -175,6 +191,7 @@ export function Optics({ section = 0 }: { section?: number }) {
       };
       const resume = () => {
         cancelAnimationFrame(id);
+        last = 0;
         if (visible && !document.hidden && !gl.isContextLost())
           id = requestAnimationFrame(paint);
         if (gl.isContextLost()) {
