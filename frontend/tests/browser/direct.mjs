@@ -96,6 +96,22 @@ try {
   await page.mouse.move(570, 515, { steps: 8 });
   await page.locator('.pointer-light[data-drawn="true"]').waitFor();
   console.log("Comet drew on mouse movement before any click");
+  const trigger = page.getByRole("button", { name: "Cursor trail" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  const comet = page.getByRole("button", { name: "Comet", exact: true });
+  assert.ok(await comet.evaluate((el) => el.matches(":focus-visible")));
+  assert.ok((await comet.boundingBox()).height >= 44);
+  await page.keyboard.press("ArrowUp");
+  assert.ok(
+    await page
+      .locator(".trail-options button:last-child")
+      .evaluate((el) => el.matches(":focus")),
+  );
+  await page.keyboard.press("Escape");
+  assert.ok(await trigger.evaluate((el) => el.matches(":focus")));
+  await trail.waitFor();
   await page
     .getByRole("button", { name: "Pause background animations" })
     .first()
@@ -117,6 +133,19 @@ try {
     390,
   );
   await page.screenshot({ path: join(dir, "phone.png") });
+  for (const [width, height] of [
+    [375, 812],
+    [812, 375],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const pause = await page.locator(".lens-bottom .motion-av").boundingBox();
+    assert.ok(pause.width >= 44 && pause.height >= 44);
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
   await direct("/docs");
   await direct("/chat?tool=revision");
   await direct("/");

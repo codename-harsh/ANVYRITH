@@ -127,6 +127,29 @@ function TrailMenu({
       }}
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
+        if (!open || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key))
+          return;
+        e.preventDefault();
+        const buttons = Array.from(
+          e.currentTarget.querySelectorAll<HTMLButtonElement>(
+            ".trail-options button",
+          ),
+        );
+        const index = buttons.indexOf(
+          document.activeElement as HTMLButtonElement,
+        );
+        const last = buttons.length - 1;
+        const next =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : e.key === "ArrowDown"
+                ? (index + 1) % buttons.length
+                : index <= 0
+                  ? last
+                  : index - 1;
+        buttons[next]?.focus();
       }}
     >
       <button

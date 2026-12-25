@@ -517,6 +517,7 @@ html:not(.day)
   align-items: center;
   gap: 12px;
   width: 100%;
+  min-height: 44px;
   padding: 10px;
   border-radius: 10px;
   text-align: left;
@@ -532,6 +533,58 @@ html:not(.day)
 .scene .mast .trail-options button[aria-pressed="true"] {
   color: #81f4db;
   background: #46ebca1c;
+}
+.scene .mast .trail-options button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.scene .mast .trail-toggle[aria-expanded="true"] {
+  color: var(--lav);
+  border-color: currentColor;
+}
+.scene .mast .trail-toggle svg:last-child {
+  transition: rotate 180ms ease-out;
+}
+.scene .mast .trail-toggle[aria-expanded="true"] svg:last-child {
+  rotate: 180deg;
+}
+.scene :is(.motion-av, .trail-toggle):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.scene .lens-bottom .motion-av {
+  min-height: 44px;
+  width: 44px;
+  background: #051d22b8;
+  backdrop-filter: blur(12px);
+}
+.scene .lens-bottom .motion-av:hover {
+  background: #143f42;
+}
+/* Leave the masthead compact and extend the hit area into unused space. */
+.scene .mast :is(.motion-av, .trail-toggle) {
+  position: relative;
+}
+.scene .mast :is(.motion-av, .trail-toggle)::before {
+  content: "";
+  position: absolute;
+  width: max(100%, 44px);
+  height: 44px;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene .mast .trail-options {
+    transform-origin: top right;
+    animation: trail-open 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes trail-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }
 @media (max-width: 600px) {
   .scene .mast .trail-options {
