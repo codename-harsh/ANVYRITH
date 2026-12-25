@@ -86,7 +86,7 @@ try {
         [
           ".starting-points button",
           ".index-controls .primary",
-          ".topic-samples button",
+          ".topic-samples .topic-art",
           ".index-controls .primary",
         ][idx],
       )

@@ -153,6 +153,19 @@ try {
       "Results",
     );
     console.log("resume pass");
+    await go("/history");
+    await b("Oldest first").click();
+    await b("Cited").click();
+    await page.locator(".peek").first().click();
+    const preview = page.locator(".answer-preview");
+    await preview.waitFor();
+    assert.match(await preview.innerText(), /16 out of 20/);
+    await preview.locator("summary").first().click();
+    await preview.locator("details[open]").waitFor();
+    await snap("history");
+    await preview.getByRole("link", { name: "Open conversation" }).click();
+    await page.locator(".answer .cite").last().waitFor();
+    console.log("history pass");
     await go("/chat");
     await b("Try sample PDF").click();
     await b("Revision chart").waitFor();
