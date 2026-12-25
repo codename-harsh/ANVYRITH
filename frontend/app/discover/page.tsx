@@ -9,6 +9,11 @@ import {
   MountainSnow,
   Languages,
   Orbit,
+  Shuffle,
+  X,
+  Brain,
+  Telescope,
+  Leaf,
 } from "lucide-react";
 import { save as downloadFile } from "@/lib/outputs";
 import { newResults, openAlexRows, readingListRIS } from "@/lib/catalogue";
@@ -73,7 +78,18 @@ async function catalogue(q: string, via: string) {
     [],
   );
 }
+const topics = [
+  ["Glacial lakes", "Earth science", MountainSnow],
+  ["Multilingual retrieval", "Language technology", Languages],
+  ["Quantum computing", "Physics", Orbit],
+  ["Memory consolidation", "Neuroscience", Brain],
+  ["Exoplanet atmospheres", "Astronomy", Telescope],
+  ["Forest biodiversity", "Ecology", Leaf],
+] as const;
+
 export default function Discover() {
+  const [more, changeTopics] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [ordering, sort] = useState("recent");
   const [accessible, onlyOpen] = useState(false);
   const [watches, setWatches] = useState<Watch[]>([]);
@@ -127,6 +143,7 @@ export default function Discover() {
     show(false);
     onlyOpen(false);
     setBusy(true);
+    setFailed(false);
     message("Searching…");
     results([]);
     setLast(undefined);
@@ -136,6 +153,7 @@ export default function Discover() {
       setLast({ q: topic, via, seen: hits.map((w) => w.url) });
       message(hits.length ? "" : "No records. Try a different query.");
     } catch (e) {
+      setFailed(true);
       message(
         e instanceof TypeError
           ? "Catalogue unreachable. Try a different source."
@@ -166,6 +184,7 @@ export default function Discover() {
         <div className="index-filter">
           <Search size={18} aria-hidden />
           <input
+            aria-keyshortcuts="/"
             aria-label="Topic or paper"
             placeholder="Topic or paper title"
             required
@@ -173,8 +192,29 @@ export default function Discover() {
             value={q}
             onChange={(e) => query(e.target.value)}
           />
+          {q ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="icon"
+              disabled={busy}
+              onClick={(e) => {
+                query("");
+                results([]);
+                message("");
+                setLast(undefined);
+                setFailed(false);
+                e.currentTarget.parentElement?.querySelector("input")?.focus();
+              }}
+            >
+              <X size={16} />
+            </button>
+          ) : (
+            <kbd className="jump-hint">/</kbd>
+          )}
         </div>
         <select
+          disabled={busy}
           aria-label="Catalogue"
           value={via}
           onChange={(e) => source(e.target.value)}
@@ -210,25 +250,47 @@ export default function Discover() {
       </div>
       {!view && !msg && !last && (
         <div className="topic-samples">
-          <small>Try a topic</small>
-          {["Glacial lakes", "Multilingual retrieval", "Quantum computing"].map(
-            (topic, i) => {
-              const Icon = [MountainSnow, Languages, Orbit][i];
-              return (
-                <button
-                  key={topic}
-                  onClick={() => {
-                    query(topic);
-                    void search(topic);
-                  }}
-                >
-                  <Icon />
+          <div className="section-line">
+            <h2>Explore a topic</h2>
+            <button
+              className="swap-topics"
+              onClick={() => changeTopics((v) => !v)}
+            >
+              <Shuffle size={15} /> More topics
+            </button>
+          </div>
+          {topics
+            .slice(more ? 3 : 0, more ? 6 : 3)
+            .map(([topic, field, Icon], i) => (
+              <button
+                className="topic-art"
+                aria-label={topic}
+                key={topic}
+                onClick={() => {
+                  query(topic);
+                  void search(topic);
+                }}
+              >
+                <Icon />
+                <span>
+                  <small>{field}</small>
                   {topic}
-                  <ArrowUpRight />
-                </button>
-              );
-            },
-          )}
+                </span>
+                <svg className="contour" aria-hidden viewBox="0 0 180 120">
+                  {Array.from({ length: 16 }, (_, n) => (
+                    <ellipse
+                      key={n}
+                      cx="92"
+                      cy="70"
+                      rx={16 + n * 4.2}
+                      ry={6 + n * 2.9}
+                      transform={`rotate(${i * 53 - 22 + n * 4} 94 61)`}
+                    />
+                  ))}
+                </svg>
+                <ArrowUpRight />
+              </button>
+            ))}
         </div>
       )}
       <small className="search-notice">
@@ -329,6 +391,27 @@ export default function Discover() {
           {view
             ? "Bookmark a search result to add it to your reading list."
             : msg}
+          {!view && busy && <span aria-hidden className="scan-line" />}
+          {!view && failed && (
+            <button
+              className="chip"
+              disabled={!q.trim()}
+              onClick={() => void search()}
+            >
+              Retry search
+            </button>
+          )}
+          {view && (
+            <button
+              className="chip"
+              onClick={() => {
+                show(false);
+                onlyOpen(false);
+              }}
+            >
+              Browse results
+            </button>
+          )}
         </p>
       )}
       {view && !!visible.length && (
@@ -429,7 +512,7 @@ export default function Discover() {
             </button>
             <button
               className="icon"
-              aria-label="Save paper"
+              aria-label={has ? "Remove from reading list" : "Save paper"}
               title={has ? "Remove from reading list" : "Save paper"}
               aria-pressed={has}
               onClick={() => {

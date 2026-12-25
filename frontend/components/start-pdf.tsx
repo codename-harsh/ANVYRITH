@@ -4,8 +4,9 @@ import { useWorkspace } from "./auth-gate";
 import { workspaceSignal } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Upload } from "lucide-react";
-export function useStartPDF() {
+export function useStartPDF(pdfOnly = true) {
   const { ai, profile, busy, setBusy, loading, refresh } = useWorkspace();
+  const format = ai || pdfOnly ? "PDF" : "file";
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null),
     running = useRef(false),
@@ -23,18 +24,18 @@ export function useStartPDF() {
     drag(false);
     if (!file || running.current || busy) return;
     if (loading) {
-      error("Workspace is loading. Try choosing your PDF again in a moment.");
+      error("Workspace is loading. Try choosing your file again in a moment.");
       return;
     }
     const signal = workspaceSignal();
     running.current = true;
     setBusy(true);
     error("");
-    status("Checking PDF…");
+    status("Checking " + format + "…");
     try {
       const { ingest } = await import("@/lib/ingest");
       signal.throwIfAborted();
-      const id = await ingest(file, ai, status, true);
+      const id = await ingest(file, ai, status, pdfOnly || ai);
       signal.throwIfAborted();
       await refresh();
       signal.throwIfAborted();
@@ -44,7 +45,7 @@ export function useStartPDF() {
       error(
         e instanceof Error
           ? e.message
-          : "Could not read that PDF. Try another file.",
+          : "Could not read that file. Try another file.",
       );
     } finally {
       status("");
@@ -71,6 +72,7 @@ export function useStartPDF() {
   );
   return {
     button,
+    choose,
     storage,
     drop: {
       onDragOver: (e: React.DragEvent) => {
@@ -86,7 +88,8 @@ export function useStartPDF() {
       onDrop: (e: React.DragEvent) => {
         e.preventDefault();
         drag(false);
-        if (e.dataTransfer.files.length > 1) error("Choose one PDF at a time.");
+        if (e.dataTransfer.files.length > 1)
+          error("Choose one " + format + " at a time.");
         else void open(e.dataTransfer.files[0]);
       },
     },
@@ -95,8 +98,12 @@ export function useStartPDF() {
         <input
           type="file"
           hidden
-          aria-label="Choose PDF"
-          accept=".pdf,application/pdf"
+          aria-label={"Choose " + format}
+          accept={
+            ai || pdfOnly
+              ? ".pdf,application/pdf"
+              : ".pdf,.txt,.csv,.docx,.pptx"
+          }
           ref={input}
           onChange={(e) => {
             void open(e.currentTarget.files?.[0]);
@@ -106,7 +113,7 @@ export function useStartPDF() {
         {over && (
           <div className="drop-surface">
             <Upload />
-            Drop one PDF · {storage}
+            Drop one {format} · {storage}
           </div>
         )}
         {(progress || problem) && (
@@ -114,7 +121,7 @@ export function useStartPDF() {
             {problem || progress}
             {problem && (
               <>
-                <button onClick={choose}>Choose another PDF</button>
+                <button onClick={choose}>Choose another {format}</button>
                 <button onClick={() => error("")}>Dismiss</button>
               </>
             )}

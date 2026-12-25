@@ -72,6 +72,7 @@
   transition: opacity 0.45s;
 }
 .workspace .workspace-lens .optic-film {
+  object-fit: cover;
   left: auto;
   width: 55%;
   height: 117%;
@@ -247,10 +248,10 @@ html:not(.day)
     background-size: auto 100%;
   }
   .workspace .workspace-lens .optic-film {
-    width: 76%;
-    right: -21%;
-    height: 86%;
-    top: 11%;
+    width: 80%;
+    right: -23%;
+    height: 100%;
+    top: 4%;
   }
   .scene.workspace .workspace-title p {
     max-width: min(52vw, 27em);

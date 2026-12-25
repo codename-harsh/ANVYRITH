@@ -233,6 +233,35 @@ function Content({ children }: { children: React.ReactNode }) {
     } catch {}
   }
   const path = usePathname();
+  useEffect(() => {
+    function focusSearch(e: KeyboardEvent) {
+      if (
+        e.key !== "/" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest("textarea,input,select,[contenteditable]")
+      )
+        return;
+      const field = document.querySelector<
+        HTMLInputElement | HTMLTextAreaElement
+      >(".workspace-index .index-filter input, .desk .composer textarea");
+      if (field && !field.disabled) {
+        e.preventDefault();
+        field.focus();
+      }
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
+
   const menu = useRef<HTMLDialogElement>(null);
   const { profile, ai, settings, busy, error, refresh } = useWorkspace();
   const links = [
@@ -249,6 +278,9 @@ function Content({ children }: { children: React.ReactNode }) {
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
       {trail !== "off" && <PointerLight style={trail} key={"trail:" + path} />}
+      <a className="skip-work" href="#main-content">
+        Skip to content
+      </a>
       <header className="mast">
         <Link href="/" className="logo" aria-label="ANVYRITH home">
           <Mark />
@@ -260,7 +292,10 @@ function Content({ children }: { children: React.ReactNode }) {
             <a href="#tools">Features</a>
             <Link href="/discover">Discover</Link>
             <Link href="/docs">Library</Link>
-            <Link href="/chat">Studio</Link>
+            <Link href="/history">History</Link>
+            <Link href="/chat">
+              Studio <ArrowUpRight size={14} />
+            </Link>
           </nav>
         ) : (
           <nav className="workspace-nav" aria-label="Workspace">
@@ -297,6 +332,7 @@ function Content({ children }: { children: React.ReactNode }) {
           </button>
           {path === "/" ? (
             <>
+              <ThemeToggle />
               <button
                 className="menu-trigger"
                 onClick={() => menu.current?.showModal()}
@@ -315,10 +351,7 @@ function Content({ children }: { children: React.ReactNode }) {
               >
                 <div>
                   <div className="menu-top">
-                    <span className="flex items-center gap-2">
-                      <ThemeToggle />
-                      Site theme
-                    </span>
+                    <span>ANVYRITH</span>
                     <button
                       onClick={() => menu.current?.close()}
                       aria-label="Close menu"
@@ -368,7 +401,9 @@ function Content({ children }: { children: React.ReactNode }) {
           <button onClick={() => void refresh()}>Retry</button>
         </div>
       )}
-      <main key={path}>{children}</main>
+      <main id="main-content" tabIndex={-1} key={path}>
+        {children}
+      </main>
       <footer id="creator" tabIndex={-1}>
         <div className="byline">
           <p>

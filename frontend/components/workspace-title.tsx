@@ -62,11 +62,17 @@ export function FindInWorkspace({
     <div className="index-filter">
       <Search size={18} aria-hidden />
       <input
+        aria-keyshortcuts="/"
         aria-label={placeholder}
         value={value}
         onChange={(e) => change(e.target.value)}
         placeholder={placeholder}
       />
+      {!value && (
+        <kbd className="jump-hint" title="Press / to focus">
+          /
+        </kbd>
+      )}
       {value && (
         <button
           className="icon"

@@ -51,40 +51,6 @@
   object-fit: cover;
   transform: scale(2.5);
 }
-.load-notice,
-.drop-surface {
-  position: fixed;
-  z-index: 50;
-  color: var(--fg);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  background: var(--layer);
-  padding: 20px;
-  border: 1px solid var(--lav);
-  border-radius: 20px;
-}
-.drop-surface {
-  inset: 4%;
-  pointer-events: none;
-  border-style: dashed;
-  font-size: clamp(20px, 3vw, 52px);
-}
-.load-notice {
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 92vw;
-  box-shadow: 0 12px 40px #0005;
-  overflow-wrap: anywhere;
-}
-.load-notice button {
-  color: var(--lav);
-  text-decoration: underline;
-}
 .landing .lab-layout {
   position: relative;
 }
@@ -275,16 +241,6 @@
     position: sticky;
     top: max(20px, min(13vh, calc((100vh - 36vw) / 2)));
   }
-  .landing[data-paused="false"] .lens-try {
-    animation:
-      optic-in 1s var(--spring),
-      bob 6s 1s ease-in-out infinite;
-  }
-  @keyframes bob {
-    50% {
-      translate: 0 -6px;
-    }
-  }
   .landing[data-paused="false"] .catalogue.arrived .shelf-art {
     animation: phase-in 0.54s ease-out backwards;
   }
@@ -405,17 +361,6 @@
   .landing .source-actions {
     justify-content: flex-start;
   }
-}
-.landing .lens-try a > .lens-thumb svg {
-  padding: 0;
-  background: none;
-  transform: scale(2.7);
-  border-radius: 0;
-  width: 100%;
-  height: 100%;
-}
-.landing .lens-try a > .lens-thumb {
-  background: #327b74;
 }
 .flying-page > div small {
   color: #1a3638;

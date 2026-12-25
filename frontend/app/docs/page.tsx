@@ -1,4 +1,5 @@
 "use client";
+import { useStartPDF } from "@/components/start-pdf";
 import { Resume } from "@/components/resume";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -18,11 +19,19 @@ import { removePaper, type Paper } from "@/lib/library";
 import { FindInWorkspace, WorkspaceTitle } from "@/components/workspace-title";
 import { api } from "@/lib/api";
 
+function fileType(doc: Paper) {
+  return (
+    /\.(pdf|docx|pptx|csv|txt)$/i.exec(doc.filename)?.[1].toUpperCase() ||
+    "Other"
+  );
+}
 export default function Docs() {
   const { docs, ai, refresh, loading, busy, profile } = useWorkspace();
+  const start = useStartPDF(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState("");
   const [shelf, setShelf] = useState(true);
+  const [type, setType] = useState("");
   const [order, sort] = useState("newest");
   const [target, setTarget] = useState<Paper | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -54,7 +63,10 @@ export default function Docs() {
       setDeleting(false);
     }
   }
+  const formats = Array.from(new Set(docs.map(fileType))).sort();
+  const selectedType = formats.includes(type) && formats.length > 1 ? type : "";
   const filtered = docs
+    .filter((d) => !selectedType || fileType(d) === selectedType)
     .filter((d) =>
       ((d.project || "") + " " + d.filename)
         .toLowerCase()
@@ -68,14 +80,15 @@ export default function Docs() {
           : b.uploaded_at.localeCompare(a.uploaded_at),
     );
   return (
-    <section className="workspace-index library-index">
+    <section className="workspace-index library-index" {...start.drop}>
+      {start.ui}
       <WorkspaceTitle section="Library">
         {ai
           ? "Shared AI workspace"
           : profile.id
             ? "Cloud workspace"
             : "Stored in this browser"}{" "}
-        · {docs.length} {docs.length === 1 ? "document" : "documents"}
+        · {docs.length} {docs.length === 1 ? "document" : "documents"}
       </WorkspaceTitle>
       <div className="index-controls">
         <FindInWorkspace
@@ -99,16 +112,32 @@ export default function Docs() {
         >
           <RefreshCw className={refreshing ? "animate-spin" : ""} size={17} />
         </button>
-        <Link className="primary" href="/upload">
+        <button
+          className="primary"
+          disabled={busy || loading}
+          onClick={start.choose}
+        >
           <Plus size={17} /> Add file
-        </Link>
+        </button>
       </div>
-      {!ai && !filter && <Resume />}
+      {!ai && !filter && !selectedType && <Resume />}
       {!!docs.length && (
         <div className="collection-bar">
           <strong>
             {filtered.length} {filtered.length === 1 ? "file" : "files"}
           </strong>
+          {formats.length > 1 && (
+            <select
+              aria-label="File type"
+              value={selectedType}
+              onChange={(e) => setType(e.target.value)}
+            >
+              <option value="">All types</option>
+              {formats.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          )}
           <select
             aria-label="Sort documents"
             value={order}
@@ -146,13 +175,18 @@ export default function Docs() {
             <>
               <span className="index-symbol">
                 <FileText size={19} />
+                {shelf && fileType(d) !== "Other" && (
+                  <span className="book-format">{fileType(d)}</span>
+                )}
               </span>
               <span className="min-w-0">
                 <b className="block truncate">{d.filename}</b>
                 <small>
                   {d.project && d.project + " · "}
-                  {ready ? d.n_chunks + " passages" : status} ·{" "}
-                  {new Date(d.uploaded_at).toLocaleDateString()}
+                  {ready
+                    ? d.n_chunks + (d.n_chunks === 1 ? " passage" : " passages")
+                    : status}{" "}
+                  · {new Date(d.uploaded_at).toLocaleDateString()}
                 </small>
               </span>
             </>
@@ -185,20 +219,40 @@ export default function Docs() {
       </div>
       {!filtered.length && (
         <div className="index-empty" role="status">
-          <FileText size={23} />
+          <span aria-hidden className="file-fan">
+            <i />
+            <i />
+            <i />
+          </span>
           <div>
             {loading ? (
               "Opening library…"
             ) : filter ? (
-              "No documents match this search."
+              <>
+                No matching files.{" "}
+                <button
+                  onClick={() => {
+                    setFilter("");
+                    setType("");
+                  }}
+                >
+                  Clear search
+                </button>
+              </>
             ) : (
               <>
                 <strong>
                   Start your <em>collection.</em>
                 </strong>
                 <span>
-                  Add your first paper, or explore Alpine Lakes with a guided
-                  example.
+                  Drag in a file or{" "}
+                  <button disabled={busy || loading} onClick={start.choose}>
+                    browse your device
+                  </button>
+                  .
+                  <small>
+                    {ai ? "PDF" : "PDF, DOCX, PPTX, TXT, CSV"} · Up to 25 MB
+                  </small>
                 </span>
               </>
             )}

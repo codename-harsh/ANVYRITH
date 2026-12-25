@@ -137,13 +137,14 @@ export function Optics({ section = 0 }: { section?: number }) {
         const w = el.clientWidth,
           h = el.clientHeight;
         if (!w || !h) return;
-        const ratio =
-          density *
-          Math.min(
-            devicePixelRatio,
-            1.65,
-            Math.sqrt((section ? 1500000 : 1230000) / (w * h)),
-          );
+        const scale = Math.min(
+          devicePixelRatio,
+          1.65,
+          Math.sqrt((section ? 1500000 : 1230000) / (w * h)),
+        );
+        // Keep the glass rim legible when a desktop GPU switches to a phone-sized viewport.
+        const floor = section ? Math.min(1, 380 / w) : Math.min(0.75, 460 / w);
+        const ratio = Math.min(scale, Math.max(floor, scale * density));
         const width = Math.max(1, Math.round(w * ratio));
         const height = Math.max(1, Math.round(h * ratio));
         if (el.width === width && el.height === height && last) return;

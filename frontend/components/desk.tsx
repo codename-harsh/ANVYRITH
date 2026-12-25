@@ -22,6 +22,9 @@ import {
   Paperclip,
   Plus,
   Sparkles,
+  ListChecks,
+  GraduationCap,
+  Shuffle,
   X,
   Languages,
   ScanText,
@@ -242,7 +245,52 @@ export function Answer({
   );
 }
 
+const starters = [
+  {
+    label: "Key takeaways",
+    detail: "Find the main claims and their sources",
+    icon: ListChecks,
+    prompt: "Summarize the key findings and show the source for each one.",
+  },
+  {
+    label: "Teach in Hinglish",
+    detail: "Learn step by step with examples",
+    icon: Languages,
+    prompt:
+      "Mujhe ye document simple Hinglish mein padha do, examples ke saath.",
+  },
+  {
+    label: "Exam prep",
+    detail: "Prioritize topics and practice questions",
+    icon: GraduationCap,
+    prompt:
+      "What should I revise first? Rank the important topics and suggest practice questions.",
+  },
+  {
+    label: "Check the evidence",
+    detail: "Trace claims to supporting passages",
+    icon: Search,
+    prompt:
+      "Which claims have the strongest evidence? Cite the relevant pages and flag any gaps.",
+  },
+  {
+    label: "Explain a concept",
+    detail: "Break down a difficult idea",
+    icon: BookOpen,
+    prompt:
+      "Explain the most difficult concept in the document with a simple example. Cite the source.",
+  },
+  {
+    label: "Study notes",
+    detail: "Organize the document into sections",
+    icon: FileText,
+    prompt:
+      "Create study notes by section with key terms, examples and page references.",
+  },
+];
+
 export function Desk() {
+  const [morePrompts, switchPrompts] = useState(false);
   const { docs, ai, settings, refresh, busy, setBusy, loading } =
     useWorkspace();
   const path = usePathname();
@@ -543,6 +591,7 @@ export function Desk() {
         <textarea
           ref={field}
           aria-label="Question"
+          aria-keyshortcuts="/"
           disabled={busy}
           value={question}
           onChange={(e) => setQ(e.target.value)}
@@ -606,6 +655,11 @@ export function Desk() {
               <BookOpen size={16} /> Library
             </button>
           )}
+          {!active && (
+            <kbd className="jump-hint composer-key">
+              {question ? "Enter ↵" : "/"}
+            </kbd>
+          )}
           <button
             type="submit"
             aria-label={selected ? "Send question" : "Select a document to ask"}
@@ -616,6 +670,19 @@ export function Desk() {
           </button>
         </div>
       </form>
+      {!active && !doc && !!question && !busy && (
+        <div className="draft-hint" role="status">
+          <span>Choose a source to ask this question.</span>
+          <button
+            onClick={() => {
+              setQ("");
+              field.current?.focus();
+            }}
+          >
+            Clear draft
+          </button>
+        </div>
+      )}
       {progress && (
         <div role="status" className="hint glass">
           <LoaderCircle className="animate-spin" size={15} />
@@ -628,36 +695,38 @@ export function Desk() {
         </div>
       )}
       {!active && !doc && !busy && !ai && !uploading && !question && (
-        <div className="starting-points" aria-label="Suggested questions">
-          {[
-            [
-              "Key takeaways",
-              "Summarize the key findings and show the source for each one.",
-            ],
-            [
-              "Teach in Hinglish",
-              "Mujhe ye document simple Hinglish mein padha do, examples ke saath.",
-            ],
-            [
-              "Exam prep",
-              "What should I revise first? Rank the important topics and suggest practice questions.",
-            ],
-          ].map(([label, prompt]) => (
-            <button
-              key={label}
-              onClick={() => {
-                setQ(prompt);
-                field.current?.focus();
-              }}
-            >
-              <Sparkles size={14} />
-              {label}
+        <section className="starter-section" aria-label="Suggested questions">
+          <div className="section-line">
+            <h2>Start with a prompt</h2>
+            <button onClick={() => switchPrompts((v) => !v)}>
+              <Shuffle size={15} /> More prompts
             </button>
-          ))}
-        </div>
+          </div>
+          <div className="starting-points" aria-live="polite">
+            {starters
+              .slice(morePrompts ? 3 : 0, morePrompts ? 6 : 3)
+              .map(({ label, icon: Icon, prompt, detail }) => (
+                <button
+                  key={label}
+                  aria-label={label}
+                  onClick={() => {
+                    setQ(prompt);
+                    field.current?.focus();
+                  }}
+                >
+                  <Icon size={20} />
+                  <span>
+                    {label}
+                    <small>{detail}</small>
+                  </span>
+                  <ArrowUpRight size={16} />
+                </button>
+              ))}
+          </div>
+        </section>
       )}
       {!active && !doc && !busy && (
-        <div className="suggest">
+        <div className="suggest source-options">
           <button onClick={() => void upload()}>
             <FileText />
             Try sample PDF

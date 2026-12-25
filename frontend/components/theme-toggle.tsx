@@ -37,7 +37,11 @@ export function ThemeToggle() {
       aria-pressed={dim}
       onClick={() => {
         edited.current = true;
-        localStorage.setItem("anvyrith-theme", dim ? "dark" : "light");
+        try {
+          localStorage.setItem("anvyrith-theme", dim ? "dark" : "light");
+        } catch {
+          /* Theme still applies for this visit. */
+        }
         if (profile.id)
           void set("prefs", { light: !dim }).catch(() =>
             toast.error("Theme changed here but could not sync."),
