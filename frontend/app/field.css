@@ -1,0 +1,269 @@
+/* The cover is a working entry point into the three-page field guide. */
+.scene.showcase .mast > nav {
+  border-color: color-mix(in srgb, var(--fg) 15%, transparent);
+}
+.scene.showcase .mast > div {
+  gap: 9px;
+}
+.landing .lens-intro h1 {
+  letter-spacing: -0.067em;
+  font-weight: 480;
+}
+.landing .lens-intro h1 span + span {
+  font:
+    italic 400 1.14em/0.99 "Instrument Serif",
+    serif;
+  letter-spacing: -0.035em;
+  padding: 0 0.14em 0.12em 0.02em;
+}
+.landing .headline small {
+  font:
+    500 12px/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.landing .headline small:before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+}
+.landing .lens-try.field-card {
+  --accent: #93efe0;
+  animation: optic-in 0.75s var(--spring) both;
+  position: absolute;
+  inset: auto 6% 14% auto;
+  width: clamp(288px, 22vw, 365px);
+  padding: 14px 17px 9px;
+  color: #f5ffff;
+  text-shadow: none;
+  background: linear-gradient(135deg, #24444ae8, #081c22d9 58%, #0f373ac9);
+  border: 1px solid #d6fff959;
+  border-radius: 21px;
+  backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 1px #eaffff42,
+    0 14px 50px #0003;
+}
+.day .landing .lens-try.field-card {
+  --accent: #075b56;
+  color: #082321;
+  background: linear-gradient(130deg, #ffffffdf, #dcfffaad);
+  border-color: #fff9;
+}
+.field-card header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+.field-thumbnail {
+  display: block;
+  width: 46px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #fff3;
+}
+.field-thumbnail .lake-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(2.5);
+}
+.field-card header small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 440;
+  opacity: 0.91;
+}
+.landing .lens-try.field-card button {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  transition: background 0.22s;
+}
+.landing .lens-try.field-card header button {
+  margin-left: auto;
+  margin-right: -10px;
+}
+.landing .lens-try.field-card button:hover {
+  background: #a0eee52e;
+}
+.landing .lens-try.field-card a.field-question {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  color: inherit;
+  background: none;
+  border-radius: 0;
+  font-size: clamp(16px, 1.24vw, 21px);
+  letter-spacing: -0.022em;
+  line-height: 1.32;
+  min-height: 3.9em;
+  font-weight: 480;
+  padding: 0.6em 0;
+  text-wrap: pretty;
+}
+.landing .lens-try.field-card a.field-question svg {
+  background: none;
+  color: var(--accent);
+  padding: 0;
+  margin-left: auto;
+  transition: transform 0.3s;
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+.landing .lens-try.field-card a.field-question:hover svg {
+  transform: translate(3px, -3px);
+}
+.landing .lens-try.field-card .field-pages {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -8px 0 0;
+  padding-top: 4px;
+  border-top: 1px solid #a2d4cd52;
+  text-shadow: none;
+  font-size: 12px;
+  font-weight: 480;
+}
+.field-pages i {
+  background: #85b7b561;
+  margin: 0 10px;
+  flex: 1;
+  height: 3px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.field-pages b {
+  display: block;
+  width: 33.333%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: translate 0.42s var(--spring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing[data-paused="false"] .field-question span {
+    animation: question-in 0.4s var(--spring) both;
+  }
+  @keyframes question-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (max-width: 1100px) {
+  .scene.showcase .mast > div {
+    gap: 4px;
+  }
+  .landing .lens-try.field-card {
+    right: 4%;
+    bottom: 11%;
+  }
+}
+@media (max-width: 760px) {
+  .landing .lens-try.field-card {
+    padding: 9px 14px 5px;
+    right: 5%;
+    width: min(275px, 90%);
+    bottom: 10%;
+  }
+  .landing .field-card header {
+    font-size: 13px;
+  }
+  .landing .field-thumbnail {
+    width: 36px;
+    height: 34px;
+  }
+  .landing .lens-try.field-card a.field-question {
+    font-size: 15px;
+    min-height: 3.5em;
+    padding: 0.3em 0 0.5em;
+  }
+  .landing .lens-try.field-card .field-pages {
+    padding-top: 0;
+  }
+  .landing .headline small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 470px) {
+  .landing .lens-intro p {
+    font-size: 14px;
+  }
+  .scene.showcase .mast {
+    gap: 5px;
+  }
+  .scene.showcase .mast .chip {
+    padding-inline: 6px;
+  }
+}
+
+/* Anchor the click target. Animate the light passing across the thumbnail. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing[data-paused="false"] .field-thumbnail {
+    position: relative;
+  }
+  .landing[data-paused="false"] .field-thumbnail:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      #fff7,
+      transparent 75%
+    );
+    animation: lake-sheen 6s infinite;
+  }
+  @keyframes lake-sheen {
+    0%,
+    60% {
+      transform: translateX(-100%);
+    }
+    90%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+
+.landing .field-card header small {
+  color: inherit;
+  opacity: 0.9;
+}
+html.day .showcase .landing .liquid-stage[data-optics="film"] .optic-film {
+  mask-image: linear-gradient(transparent 36%, black 62%);
+}
+@media (max-width: 680px) {
+  .landing .lens-intro .intro-actions small {
+    color: var(--fg);
+    text-shadow: 0 1px 5px var(--base);
+  }
+  .landing .liquid-stage {
+    mask-image: linear-gradient(transparent 30%, #0005 45%, black 54%);
+  }
+}
+@media (max-width: 359px) {
+  .scene.showcase .mast {
+    padding-inline: 14px;
+  }
+}

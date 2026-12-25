@@ -3,16 +3,16 @@ import { useEffect, type RefObject } from "react";
 import { useMotion } from "./motion";
 import { LakeArt } from "./flight";
 import { guide } from "@/lib/field-guide";
-export function PassageFlight() {
+export function PassageFlight({ page }: { page: number }) {
   return (
     <div className="flying-page" aria-hidden="true">
       <i />
       <i />
       <div>
-        <small>Alpine Lakes　/　Field guide 01</small>
+        <small>Alpine Lakes　/　Field guide 0{page + 1}</small>
         <LakeArt />
-        <h3>{guide[0].title}</h3>
-        <p>{guide[0].text}</p>
+        <h3>{guide[page].title}</h3>
+        <p>{guide[page].text}</p>
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ import "./sample.css";
 import "./flight.css";
 import "./voyage.css";
 import "./liquid.css";
+import "./field.css";
 import { useStartPDF } from "@/components/start-pdf";
 import { useJourney, PassageFlight } from "@/components/journey";
 
@@ -446,6 +447,7 @@ function Shortcuts() {
   );
 }
 export default function Home() {
+  const [sample, selectSample] = useState({ page: 0 });
   const ref = useRef<HTMLDivElement>(null);
   const start = useStartPDF();
   useJourney(ref);
@@ -514,9 +516,14 @@ export default function Home() {
       data-paused={!playing || gentle}
     >
       {start.ui}
-      <PassageFlight />
-      <Flight button={start.button} storage={start.storage} />
-      <SampleLab />
+      <PassageFlight page={sample.page} />
+      <Flight
+        button={start.button}
+        storage={start.storage}
+        page={sample.page}
+        select={(page) => selectSample({ page })}
+      />
+      <SampleLab selection={sample} />
       <Tour />
       <Shortcuts />
       <section className="story end-av">

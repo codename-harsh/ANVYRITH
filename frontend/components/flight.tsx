@@ -12,7 +12,10 @@ import {
   Network,
   Quote,
   X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+import { guide } from "@/lib/field-guide";
 import { useState } from "react";
 import { MotionButton } from "./motion";
 import { Optics } from "./optics";
@@ -90,11 +93,17 @@ const capabilities = [
 export function Flight({
   button,
   storage,
+  page,
+  select,
 }: {
   button: React.ReactNode;
   storage: string;
+  page: number;
+  select: (page: number) => void;
 }) {
   const [open, setOpen] = useState(true);
+  const turn = (delta: number) =>
+    select((page + delta + guide.length) % guide.length);
   return (
     <>
       <link
@@ -117,7 +126,7 @@ export function Flight({
         </div>
         <div className="lens-intro">
           <div className="headline">
-            <small>PDF research &amp; study</small>
+            <small>Multilingual research studio</small>
             <h1 id="lens-title">
               <span>Read deeper.</span>
               <span>Think clearer.</span>
@@ -125,44 +134,69 @@ export function Flight({
           </div>
           <div className="intro-actions">
             <p>
-              Ask a question. Jump to the exact passage. Turn it into a study
-              card.
+              Ask your PDF a question in your language. Follow each citation
+              back to the page, then turn it into notes or flashcards.
             </p>
             <div className="pdf-actions">
               {button}
               <a href="#preview">
-                Try sample <ArrowDown size={15} />
+                Explore demo <ArrowDown size={15} />
               </a>
             </div>
             <small>PDF up to 25 MB · {storage}</small>
           </div>
         </div>
         {open && (
-          <aside className="lens-try">
-            <div>
-              Try a sample PDF{" "}
+          <aside className="lens-try field-card" aria-label="Sample document">
+            <header>
+              <span className="field-thumbnail">
+                <LakeArt />
+              </span>
+              <span>
+                Alpine Lakes<small>Sample PDF</small>
+              </span>
               <button
                 aria-label="Dismiss sample"
                 onClick={() => setOpen(false)}
               >
                 <X size={16} />
               </button>
-            </div>
-            <a href="#preview">
-              <span className="lens-thumb">
-                <LakeArt />
-              </span>
-              <span>
-                Alpine Lakes<small>3 pages · Field guide</small>
-              </span>
-              <ArrowUpRight size={16} />
+            </header>
+            <a
+              className="field-question"
+              href="#preview"
+              onClick={() => select(page)}
+              aria-live="polite"
+            >
+              <span key={page}>{guide[page].question}</span>
+              <ArrowUpRight size={18} />
             </a>
+            <div className="field-pages">
+              <span>
+                Page {page + 1} / {guide.length}
+              </span>
+              <i aria-hidden>
+                <b style={{ translate: page * 100 + "% 0" }} />
+              </i>
+              <button
+                aria-label="Previous featured question"
+                onClick={() => turn(-1)}
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                aria-label="Next featured question"
+                onClick={() => turn(1)}
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
           </aside>
         )}
         <div className="lens-bottom">
-          <a className="hero-credit" href="#creator">
-            Built by Harsh <ArrowDown size={13} />
-          </a>
+          <Link className="hero-credit" href="/chat">
+            Open Studio <ArrowUpRight size={15} />
+          </Link>
           <a href="#preview">
             <ArrowDown size={14} /> Scroll to explore
           </a>

@@ -23,11 +23,12 @@ import { LakeArt } from "./flight";
 
 const initial = guide[0].question;
 const quick = [initial, guide[1].question, "झील की पारदर्शिता कैसे मापते हैं?"];
-export function SampleLab() {
+export function SampleLab({ selection }: { selection: { page: number } }) {
+  const startPage = selection.page;
   const { ai, loading } = useWorkspace();
-  const [question, ask] = useState(initial),
+  const [question, ask] = useState(guide[startPage].question),
     [draft, edit] = useState(""),
-    [page, show] = useState(0),
+    [page, show] = useState(startPage),
     [quote, highlight] = useState(""),
     [opening, status] = useState(""),
     [quiz, test] = useState(false);
@@ -41,6 +42,10 @@ export function SampleLab() {
   const total = scores.filter(
     (answer, i) => answer === guide[i].correct,
   ).length;
+  useEffect(() => {
+    run(guide[selection.page].question);
+    test(false);
+  }, [selection]);
   useEffect(() => {
     function mode() {
       test(location.hash === "#quiz");
