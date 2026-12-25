@@ -81,9 +81,8 @@ export default function Privacy() {
           operator and uses Cohere and Gemini.
         </p>
         <p>
-          The chatgpt.site address uses OpenAI Sites and Cloudflare to deliver
-          the app and relay requests, including sign-in and synced documents, to
-          the ANVYRITH backend on Vercel. Both addresses use the same Supabase
+          Vercel serves anvyrith.vercel.app and anvyrith.dpdns.org directly.
+          Both addresses use the same Supabase
           account and cloud library. Each address has its own sign-in cookies.
           Hosting providers and Supabase may process network and diagnostic
           information such as IP addresses, timestamps and request paths for

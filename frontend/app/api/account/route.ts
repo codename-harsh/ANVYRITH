@@ -2,7 +2,6 @@ import { boundedText } from "@/lib/request-body";
 import { NextRequest, NextResponse } from "next/server";
 import { startLink } from "@/lib/openrouter-link";
 import { GET as openRouterCallback } from "./openrouter/route";
-import { accountOrigin } from "@/lib/session";
 import { googleFailure } from "@/lib/auth-return";
 import { cookies } from "next/headers";
 import {
@@ -16,7 +15,7 @@ import {
   options,
 } from "@/lib/server-account";
 function callbackOrigin(req: NextRequest) {
-  return accountOrigin(req.headers, originFor(req.headers)!);
+  return originFor(req.headers)!;
 }
 function route(req: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, callbackOrigin(req)), {

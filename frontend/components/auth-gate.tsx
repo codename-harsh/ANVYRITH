@@ -25,7 +25,6 @@ import { authReturn } from "@/lib/auth-return";
 import { readPreference } from "@/lib/workspace-keys";
 
 type Profile = {
-  publicReader: boolean;
   enabled: boolean;
   id: string;
   expired: boolean;
@@ -217,12 +216,6 @@ export function AuthGate({
         }}
         title="Workspace & AI"
       >
-        {profile.publicReader && (
-          <p>
-            Account sync is updating. Reload this page in a moment or continue
-            on this device.
-          </p>
-        )}
         {profile.enabled && (
           <section className="account-tools">
             <div className="account-heading">

@@ -1,5 +1,4 @@
 import "@fontsource-variable/geist";
-import { headers } from "next/headers";
 import { account, configured, personal } from "@/lib/server-account";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "@fontsource/instrument-serif/latin-400.css";
@@ -31,13 +30,8 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const user = await account().catch(() => undefined);
-  // Older reader deployments did not forward account sessions. Keep them guest-only.
-  const publicReader =
-    user === null &&
-    (await headers()).get("x-anvyrith-entry") === "public-reader";
   const profile = {
-    publicReader,
-    enabled: configured && !publicReader,
+    enabled: configured,
     id: user?.id || "",
     expired: user === undefined,
     connected: !!(user && (await personal(user.id).catch(() => null))),

@@ -47,38 +47,38 @@ function harness(fetch, timers = {}, origin = testOrigin) {
     return response;
   };
 }
-test("updated old-domain worker opens bare bookmarks without contacting Vercel", async () => {
-  let gets = 0;
-  const serve = harness(
-    async () => {
-      gets++;
-      return new Response("ok");
-    },
-    {},
+test("bookmarks load directly even after a cached permanent redirect", async () => {
+  for (const origin of [
     "https://anvyrith.vercel.app",
-  );
-  for (const path of [
-    "/",
-    "/docs",
-    "/history",
-    "/chat",
-    "/upload",
-    "/discover",
-    "/privacy",
-    "/eval",
+    "https://anvyrith.dpdns.org",
   ]) {
-    const response = await serve(path);
-    assert.equal(response.status, 308);
-    assert.equal(
-      response.headers.get("location"),
-      "https://anvyrith.deluxedotterel64.chatgpt.site" + path,
+    const serve = harness(
+      async (request, init) => {
+        assert.equal(init.cache, "reload");
+        return new Response(request.url);
+      },
+      {},
+      origin,
     );
+    for (const path of [
+      "/",
+      "/docs",
+      "/history",
+      "/chat",
+      "/upload",
+      "/discover",
+      "/privacy",
+      "/eval",
+      "/chat?doc=abc",
+    ]) {
+      const response = await serve(path);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("location"), null);
+      assert.equal(await response.text(), origin + path);
+    }
+    assert.equal(serve("/api/account?action=signed"), undefined);
+    assert.equal(serve("/?code=private"), undefined);
   }
-  assert.equal(gets, 0);
-  assert.equal(serve("/api/account?action=signed"), undefined);
-  assert.equal(serve("/?code=private"), undefined);
-  assert.equal((await serve("/chat?doc=abc")).status, 200);
-  assert.equal(gets, 1);
 });
 test("retry a transport failure once and preserve the requested page", async () => {
   let count = 0;

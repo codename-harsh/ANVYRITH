@@ -108,6 +108,8 @@ async function attempt(request, deadline) {
   const timer = setTimeout(() => controller.abort(), deadline);
   try {
     return await fetch(request, {
+      // Ignore permanent redirects cached by browsers before direct hosting.
+      ...(request.mode === "navigate" ? { cache: "reload" } : {}),
       signal: AbortSignal.any([controller.signal, request.signal]),
     });
   } finally {
@@ -151,23 +153,6 @@ self.addEventListener("fetch", (event) => {
   if (r.method !== "GET") return;
   const url = new URL(r.url);
   if (url.origin !== self.location.origin) return;
-  // Once this update reaches an existing installation, plain bookmarks can
-  // move to the reader even if the old network route goes down again.
-  // Leave query filtering, RSC requests and auth to the server.
-  if (
-    url.origin === "https://anvyrith.vercel.app" &&
-    r.mode === "navigate" &&
-    pages.has(url.pathname) &&
-    !url.search
-  ) {
-    event.respondWith(
-      Response.redirect(
-        "https://anvyrith.deluxedotterel64.chatgpt.site" + url.pathname,
-        308,
-      ),
-    );
-    return;
-  }
   if (!AbortSignal.any) return;
   const page =
     pages.has(url.pathname) &&

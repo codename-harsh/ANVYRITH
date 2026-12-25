@@ -1,12 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  accountOrigin,
   authConfig,
   deploymentOrigin,
   hasSession,
-  readerRedirect,
-  readerOrigin,
+  legacyAlias,
+  retiredEntry,
 } from "../lib/session.ts";
 import { authReturn, googleFailure } from "../lib/auth-return.ts";
 const config = {
@@ -16,58 +15,30 @@ const config = {
   SUPABASE_PUBLISHABLE_KEY: "public-test",
   STUDIO_ENCRYPTION_KEY: "f".repeat(64),
 };
-test("legacy page links move to the reader, preserving only study and status parameters", () => {
-  const headers = new Headers({ host: "anvyrith.vercel.app" });
-  for (const path of [
-    "/",
-    "/chat",
-    "/docs",
-    "/history",
-    "/discover",
-    "/upload",
-    "/privacy",
-    "/eval",
-  ]) {
-    const original = new URL(path, config.ANVYRITH_ORIGIN);
-    assert.equal(
-      readerRedirect("HEAD", headers, original).href,
-      readerOrigin + path,
-    );
-  }
-  const url = new URL(
-    "/chat?doc=a%26b&tool=map&code=secret&state=private&access_token=secret&next=https://example.org",
-    config.ANVYRITH_ORIGIN,
-  );
+test("only the two old project aliases are forwarded", () => {
+  assert.equal(legacyAlias("rag-shodh.vercel.app"), true);
   assert.equal(
-    readerRedirect("GET", headers, url).href,
-    readerOrigin + "/chat?doc=a%26b&tool=map",
+    legacyAlias("s-hod-h-multilingual-rag-research-a.vercel.app"),
+    true,
   );
+  for (const host of [
+    "anvyrith.vercel.app",
+    "anvyrith.dpdns.org",
+    "localhost",
+    null,
+  ])
+    assert.equal(legacyAlias(host), false);
 });
 
-test("reader origin fetches, APIs, assets and other hosts never redirect", () => {
-  const headers = new Headers({ host: "anvyrith.vercel.app" });
-  const url = new URL("/", config.ANVYRITH_ORIGIN);
-  for (const path of [
-    "/api/account?action=signed",
-    "/api/workspace",
-    "/_next/static/bundle.js",
-    "/reconnect.js",
-    "//example.org",
-  ]) {
-    assert.equal(
-      readerRedirect("GET", headers, new URL(config.ANVYRITH_ORIGIN + path)),
-      null,
-    );
-  }
-  assert.equal(readerRedirect("POST", headers, url), null);
-  for (const override of [
-    { "x-anvyrith-entry": "synced-reader" },
-    { rsc: "1" },
-    { host: new URL(readerOrigin).host },
-    { host: "localhost:3000" },
-  ]) {
-    const request = new Headers({ host: "anvyrith.vercel.app", ...override });
-    assert.equal(readerRedirect("GET", request, url), null);
+test("both direct hosts work without the retired relay", () => {
+  for (const host of ["anvyrith.vercel.app", "anvyrith.dpdns.org"]) {
+    assert.equal(retiredEntry(new Headers({ host })), false);
+    for (const entry of ["public-reader", "synced-reader"]) {
+      assert.equal(
+        retiredEntry(new Headers({ host, "x-anvyrith-entry": entry })),
+        true,
+      );
+    }
   }
 });
 
@@ -158,8 +129,6 @@ test("custom domain uses its own callback only on the configured Vercel deployme
   assert.equal(deploymentOrigin(headers, undefined, custom), undefined);
   const active = deploymentOrigin(headers, base, custom);
   assert.equal(active, custom);
-  assert.equal(accountOrigin(headers, active), custom);
-  assert.equal(readerRedirect("GET", headers, new URL(custom)), null);
   for (const host of [
     "anvyrith.dpdns.org.evil.test",
     "dpdns.org",
@@ -178,17 +147,13 @@ test("the Vercel host only selects the configured Google and OpenRouter return o
     "",
     "public-reader",
     "https://other.test",
+    "synced-reader",
     "synced-reader-extra",
   ]) {
     const h = new Headers({
       "x-anvyrith-entry": entry,
       "x-forwarded-host": "other.test",
     });
-    assert.equal(accountOrigin(h, base), base);
+    assert.equal(deploymentOrigin(h, base, "https://anvyrith.dpdns.org"), base);
   }
-  assert.equal(
-    accountOrigin(new Headers({ "x-anvyrith-entry": "synced-reader" }), base),
-    readerOrigin,
-  );
-  assert.equal(readerOrigin, "https://anvyrith.deluxedotterel64.chatgpt.site");
 });

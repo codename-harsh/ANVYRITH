@@ -31,7 +31,6 @@ export function authConfig(env: Record<string, string | undefined>) {
   return { origin, url, publishable, secret, configured };
 }
 
-export const readerOrigin = "https://anvyrith.deluxedotterel64.chatgpt.site";
 // Only enable the new host after DNS ownership and the OAuth callback have
 // been verified. Never build callback URLs from forwarded headers.
 const customOrigin = "https://anvyrith.dpdns.org";
@@ -49,58 +48,14 @@ export function deploymentOrigin(
   return canonical;
 }
 
-function isReaderRequest(headers: Headers) {
-  return headers.get("x-anvyrith-entry") === "synced-reader";
-}
-export function accountOrigin(headers: Headers, canonical: string) {
-  if (canonical === customOrigin) return customOrigin;
-  return isReaderRequest(headers) ? readerOrigin : canonical;
+export function retiredEntry(headers: Headers) {
+  const entry = headers.get("x-anvyrith-entry");
+  return entry === "synced-reader" || entry === "public-reader";
 }
 
-const legacyHost = "anvyrith.vercel.app";
-const readerPages = new Set([
-  "/",
-  "/chat",
-  "/docs",
-  "/discover",
-  "/history",
-  "/privacy",
-  "/upload",
-  "/eval",
-]);
-
-// The public reader fetches these same pages from Vercel. Treat its marker
-// solely as a routing hint. Session verification still runs on those requests.
-export function readerRedirect(
-  method: string,
-  headers: Headers,
-  url: Pick<URL, "pathname" | "searchParams">,
-) {
-  if (
-    (method !== "GET" && method !== "HEAD") ||
-    headers.get("host")?.toLowerCase() !== legacyHost ||
-    isReaderRequest(headers) ||
-    headers.get("rsc") === "1" ||
-    !readerPages.has(url.pathname)
-  )
-    return null;
-  const target = new URL(readerOrigin);
-  target.pathname = url.pathname;
-  // Keep study links, never forward arbitrary URLs or OAuth credentials.
-  for (const key of [
-    "doc",
-    "entry",
-    "tool",
-    "via",
-    "sample",
-    "start",
-    "sync",
-    "account",
-    "error",
-    "error_code",
-  ]) {
-    const value = url.searchParams.get(key);
-    if (value !== null) target.searchParams.set(key, value);
-  }
-  return target;
+export function legacyAlias(host: string | null) {
+  return (
+    host === "rag-shodh.vercel.app" ||
+    host === "s-hod-h-multilingual-rag-research-a.vercel.app"
+  );
 }
