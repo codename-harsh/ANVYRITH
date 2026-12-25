@@ -6,19 +6,20 @@ import { useMotion } from "./motion";
 export function Optics({ section = 0 }: { section?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const fallback = useRef<HTMLVideoElement>(null);
-  const { playing, gentle, explicitlyPlaying } = useMotion();
+  const { playing, gentle } = useMotion();
   useEffect(() => {
     const el = canvas.current!;
-    if (
-      !playing ||
-      (!explicitlyPlaying &&
-        (gentle || matchMedia("(prefers-reduced-motion: reduce)").matches))
-    )
-      return;
+    if (!playing) return;
+    // A reduced-motion visit keeps the paper still. Only its light changes.
+    const still =
+      gentle || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const video = fallback.current;
     let fallbackCleanup: (() => void) | undefined;
+    // The poster still has its own light when video autoplay or WebGL is blocked.
+    el.parentElement?.setAttribute("data-optics", "waiting");
     function startFilm() {
       if (
+        still ||
         !video ||
         fallbackCleanup ||
         (navigator as Navigator & { connection?: { saveData?: boolean } })
@@ -32,6 +33,7 @@ export function Optics({ section = 0 }: { section?: number }) {
         else void film.play().catch(() => {});
       };
       const ready = () => {
+        el.parentElement?.setAttribute("data-optics", "film");
         film.style.opacity = "1";
       };
       film.muted = true;
@@ -114,6 +116,7 @@ export function Optics({ section = 0 }: { section?: number }) {
         id = 0,
         visible = false;
       gl.uniform1f(loc("section"), section);
+      gl.uniform1f(loc("still"), still ? 1 : 0);
       const night = loc("night");
       const setLighting = () =>
         gl.uniform1f(
@@ -145,19 +148,28 @@ export function Optics({ section = 0 }: { section?: number }) {
         if (px >= 0 && px <= 1 && py >= 0 && py <= 1)
           gl.uniform3f(tap, px, py, Math.max(0.01, t));
       };
-      const interval =
-        section || matchMedia("(pointer:coarse)").matches ? 32 : 16;
+      const interval = still
+        ? 83
+        : section || matchMedia("(pointer:coarse)").matches
+          ? 32
+          : 16;
       const paint = (now: number) => {
         if (now - last >= interval) {
-          t += Math.min(60, now - last) / 1000;
+          t += Math.min(120, now - last) / 1000;
           last = now;
           sx += (x - sx) * 0.072;
           sy += (y - sy) * 0.072;
           gl.uniform2f(cursor, sx, sy);
           gl.uniform1f(time, t);
-          gl.uniform1f(progress, Math.min(1, window.scrollY / innerHeight));
+          gl.uniform1f(
+            progress,
+            still ? 0 : Math.min(1, window.scrollY / innerHeight),
+          );
           gl.drawArrays(gl.TRIANGLES, 0, 3);
-          el.style.opacity = "1";
+          if (el.style.opacity !== "1") {
+            el.parentElement?.setAttribute("data-optics", "glass");
+            el.style.opacity = "1";
+          }
         }
         id = requestAnimationFrame(paint);
       };
@@ -167,6 +179,7 @@ export function Optics({ section = 0 }: { section?: number }) {
           id = requestAnimationFrame(paint);
         if (gl.isContextLost()) {
           el.style.opacity = "0";
+          el.parentElement?.setAttribute("data-optics", "waiting");
           startFilm();
         }
       };
@@ -185,8 +198,9 @@ export function Optics({ section = 0 }: { section?: number }) {
       ro.observe(el);
       observe.observe(el);
       document.addEventListener("visibilitychange", resume);
-      window.addEventListener("pointermove", move);
-      if (tap) window.addEventListener("pointerdown", press, { passive: true });
+      if (!still) window.addEventListener("pointermove", move);
+      if (tap && !still)
+        window.addEventListener("pointerdown", press, { passive: true });
       el.addEventListener("webglcontextlost", resume);
       return () => {
         cancelAnimationFrame(id);
@@ -205,13 +219,14 @@ export function Optics({ section = 0 }: { section?: number }) {
     // Paint the lightweight poster and enable input before compiling the shaders.
     let dispose: (() => void) | undefined;
     let idle: number | undefined;
+    const stage = el.parentElement;
     const frame = requestAnimationFrame(() => {
       if (typeof window.requestIdleCallback === "function") {
         idle = window.requestIdleCallback(
           () => {
             dispose = setup();
           },
-          { timeout: 450 },
+          { timeout: 180 },
         );
       } else dispose = setup();
     });
@@ -220,8 +235,9 @@ export function Optics({ section = 0 }: { section?: number }) {
       if (idle !== undefined) window.cancelIdleCallback(idle);
       dispose?.();
       fallbackCleanup?.();
+      stage?.removeAttribute("data-optics");
     };
-  }, [playing, gentle, section, explicitlyPlaying]);
+  }, [playing, gentle, section]);
   return (
     <>
       <video

@@ -260,3 +260,83 @@ html:not(.day) .landing .lens-cta:hover :is(span, svg) {
     min-height: 1110px;
   }
 }
+
+/* Keep the scene alive during shader startup and on devices without video autoplay. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-motion="on"]
+    :is(.liquid-stage, .workspace-lens)[data-optics="waiting"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      116deg,
+      transparent 38%,
+      #92ffef59 49%,
+      transparent 60%
+    );
+    mask-image: linear-gradient(transparent 32%, black 62%);
+    animation: poster-light 4.6s ease-in-out infinite;
+  }
+  .landing[data-paused="false"] .headline small::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 10px;
+    background: currentColor;
+    vertical-align: 1px;
+    animation: ink-pulse 3s ease-out infinite;
+  }
+  .landing[data-paused="false"] .lens-try:is(:hover, :focus-within) {
+    animation-play-state: paused;
+  }
+  .landing[data-paused="false"] .lens-intro h1 span + span {
+    background: linear-gradient(
+        108deg,
+        var(--fg) 22%,
+        var(--lav) 44%,
+        var(--fg) 63%
+      )
+      100% center / 255% 100%;
+    background-clip: text;
+    color: transparent;
+    animation:
+      line-turn 1.04s 0.115s cubic-bezier(0.16, 0.93, 0.25, 1) both,
+      glass-type 7s 1s ease-in-out infinite;
+  }
+}
+@keyframes poster-light {
+  0% {
+    transform: translateX(-64%);
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: translateX(65%);
+    opacity: 0;
+  }
+}
+@keyframes glass-type {
+  0%,
+  12% {
+    background-position: 100% center;
+  }
+  65%,
+  100% {
+    background-position: 0% center;
+  }
+}
+@keyframes ink-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--lav) 58%, transparent);
+  }
+  68%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}

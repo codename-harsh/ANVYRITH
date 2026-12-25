@@ -2,7 +2,7 @@
 // water and reflections share the same moving light and pointer displacement.
 export const liquidPages = `precision highp float;
 uniform vec2 size,cursor;
-uniform float time,scroll,night,section;
+uniform float time,scroll,night,section,still;
 uniform vec3 touch;
 float spot(float v,float w){float k=v/w;return exp(-k*k);}
 vec3 metal(float a,float b,float t){
@@ -28,7 +28,10 @@ void main(){
  bool search=section>2.5&&section<3.5;
  bool clockFace=section>3.5;
  float narrow=1.-smoothstep(1.45,2.85,size.x/size.y);
- float t=time+max(section-1.,0.)*1.7;
+ float t=time*(1.-still)+max(section-1.,0.)*1.7;
+ // The stack opens in a travelling fan, then settles back into alignment.
+ float opening=1.-smoothstep(.0,2.35,t);
+ float fan=.5-.5*cos(t*.84);
  float focus=scroll*1.5;
  float tilt=.61+.21*sin(.5*t)+cursor.x*.23+focus*.65;
  float wobble=.035*sin(t*1.5);
@@ -71,6 +74,13 @@ void main(){
   float i=float(j),z=5.-i;
   float bend=tilt+z*(.047+.061*sin(t*1.)+.13*scroll);
   vec2 v=q;
+  if(!workspace){
+    float rank=z*.2;
+    float spread=.26*opening+.32*fan*fan;
+    bend+=(rank-.5)*spread;
+    v.x-=(rank-.5)*spread*.19;
+    v.y+=.042*(.5-rank)*fan+.017*sin(t*2.-rank*3.4)*fan;
+  }
   v.y-=z*(.022+.008*cos(t*1.5+i*.28)+scroll*.045);
   v.y-=.019*cos(8.*q.x+t*1.5+i*.35)+.014*sin(13.*q.x-t*1.);
   if(shelf){
@@ -113,6 +123,9 @@ void main(){
     layer+=vec3(.05,.26,.24)*spot(edge-.74,.26)*(.54+.35*spec);
     layer+=vec3(.79,.93,.91)*spot(p.x+.17-.3*sin(t),.013)*(.24+.7*edge);
     layer+=vec3(.69,.99,.97)*(spot(d,.0021)+spot(d-.031,.002))*max(.12,.47+spec*.52);
+    // A single travelling highlight crosses the staggered polished edges.
+    float ray=p.x+.36*p.y+.48*cos(t*.97+z*.11);
+    layer+=vec3(.36,.84,.83)*spot(ray,.052)*(.1+.9*spot(edge-.8,.21));
     if(clockFace&&j==5){
       float angle=atan(v.x,-v.y+.00001);
       float tick=spot(sin(30.*angle),.23)*spot(length(v)-.277,.012);
@@ -138,6 +151,10 @@ void main(){
    col=mix(mix(vec3(.875,.95,.933),vec3(.031,.054,.069),night),col,smoothstep(.34,.54,uv.x));
    col+=vec3(.26,.47,.44)*tap;
  }else col+=vec3(.55,.95,.92)*tap*.45;
+ if(still>.5){
+   float glow=.5+.5*sin(time*.72+q.x*3.);
+   col+=vignette*glow*vec3(.022,.076,.073)*(.4+.6*night);
+ }
  float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
  gl_FragColor=vec4(col+(noise-.5)*.012,1.);
 }`;

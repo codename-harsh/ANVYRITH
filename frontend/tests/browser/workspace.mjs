@@ -190,11 +190,14 @@ try {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
   await page
-    .getByRole("button", { name: "Play background animations" })
+    .getByRole("button", { name: "Pause background animations" })
     .first()
     .waitFor();
   await page.locator('.pointer-light[data-trail="comet"]').waitFor();
-  await click("Play background animations");
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".workspace-lens canvas")?.style.opacity === "1",
+  );
   await page.evaluate(() => localStorage.setItem("anvyrith-trail", "twin"));
   await page.reload();
   await page.locator('.pointer-light[data-trail="twin"]').waitFor();

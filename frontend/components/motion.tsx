@@ -12,55 +12,30 @@ import { Pause, Play } from "lucide-react";
 const Motion = createContext({
   playing: true,
   gentle: false,
-  explicitlyPlaying: false,
   toggle: () => {},
 });
 export const useMotion = () => useContext(Motion);
 
 export function MotionProvider({ children }: { children: ReactNode }) {
-  const [playing, setPlaying] = useState(true);
+  // Pause is scoped to this visit, including client-side navigation.
+  // Older releases stored "off" indefinitely and could strand the hero on its poster.
   const [gentle, setGentle] = useState(false);
-  const [explicitlyPlaying, optIn] = useState(false);
-  const [allowTrail, setAllowTrail] = useState(false);
+  const [playing, setPlaying] = useState(true);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
-    // Honor reduced motion on load. Play can enable the artwork for this visit.
     const change = () => {
       setGentle(query.matches);
-      setAllowTrail(false);
-      optIn(false);
     };
     change();
-    try {
-      setAllowTrail(localStorage.getItem("anvyrith-motion") === "trail");
-      setPlaying(localStorage.getItem("anvyrith-motion") !== "off");
-    } catch {
-      /* Private browsing may restrict storage. */
-    }
     query.addEventListener("change", change);
     return () => query.removeEventListener("change", change);
   }, []);
-  function toggle() {
-    const next = !playing || (gentle && !allowTrail);
-    optIn(next && gentle);
-    setAllowTrail(next);
-    setPlaying(next);
-    try {
-      localStorage.setItem(
-        "anvyrith-motion",
-        next ? (gentle ? "trail" : "on") : "off",
-      );
-    } catch {
-      /* Session only. */
-    }
-  }
   return (
     <Motion.Provider
       value={{
-        playing: playing && (!gentle || allowTrail),
+        playing,
         gentle,
-        explicitlyPlaying,
-        toggle,
+        toggle: () => setPlaying((value) => !value),
       }}
     >
       {children}
