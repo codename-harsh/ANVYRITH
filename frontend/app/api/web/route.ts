@@ -1,17 +1,11 @@
 import { BodyLimit, boundedText, sameOriginJson } from "@/lib/request-body";
 import { account, originFor } from "@/lib/server-account";
+import { limiter } from "@/lib/limiter";
 import { lookup } from "@/lib/web-search";
 import { ipAddress } from "@vercel/functions";
 
 export const maxDuration = 25;
-const windows = new Map<string, { until: number; count: number }>();
-function limited(id: string, max: number) {
-  const now = Date.now();
-  for (const [key, row] of windows) if (row.until <= now) windows.delete(key);
-  const row = windows.get(id) ?? { until: now + 60000, count: 0 };
-  windows.set(id, row);
-  return ++row.count > max;
-}
+const limited = limiter();
 export async function POST(req: Request) {
   const reply = (detail: string, status: number) =>
     Response.json(

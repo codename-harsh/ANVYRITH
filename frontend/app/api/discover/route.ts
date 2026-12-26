@@ -1,6 +1,9 @@
 import { openAlexRows } from "@/lib/catalogue";
+import { limiter } from "@/lib/limiter";
+import { ipAddress } from "@vercel/functions";
 import { NextRequest } from "next/server";
 export const maxDuration = 20;
+const limited = limiter();
 export async function GET(req: NextRequest) {
   const query = req.nextUrl.searchParams.get("q")?.trim(),
     via = req.nextUrl.searchParams.get("via");
@@ -13,6 +16,11 @@ export async function GET(req: NextRequest) {
     return Response.json(
       { detail: "Enter a research topic." },
       { status: 400 },
+    );
+  if (limited("ip:" + (ipAddress(req) || "local"), 20) || limited("all", 90))
+    return Response.json(
+      { detail: "Search limit reached. Try again in a minute." },
+      { status: 429 },
     );
   const q = encodeURIComponent(query);
   const url =
