@@ -19,7 +19,6 @@ import { toast } from "sonner";
 import { indexPDF } from "@/lib/library";
 import { guide, findEvidence } from "@/lib/field-guide";
 import { useWorkspace } from "./auth-gate";
-import { LakeArt } from "./flight";
 
 const initial = guide[0].question;
 const quick = [initial, guide[1].question, "झील की पारदर्शिता कैसे मापते हैं?"];
@@ -318,7 +317,6 @@ export function SampleLab({ selection }: { selection: { page: number } }) {
             <div className="lab-kicker">
               Alpine Lakes &nbsp; / &nbsp; Field guide 0{page + 1}
             </div>
-            <LakeArt />
             <h3>{current.title}</h3>
             <p>
               {offset < 0 || !selected ? (

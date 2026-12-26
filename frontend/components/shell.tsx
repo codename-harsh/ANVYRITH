@@ -277,7 +277,9 @@ function Content({ children }: { children: React.ReactNode }) {
     >
       <div className="landscape" aria-hidden />
       <div className="stars" aria-hidden />
-      {trail !== "off" && <PointerLight style={trail} key={"trail:" + path} />}
+      {path !== "/" && trail !== "off" && (
+        <PointerLight style={trail} key={"trail:" + path} />
+      )}
       <a className="skip-work" href="#main-content">
         Skip to content
       </a>
@@ -290,9 +292,7 @@ function Content({ children }: { children: React.ReactNode }) {
           <nav aria-label="Research">
             <a href="#preview">Try it</a>
             <a href="#tools">Features</a>
-            <Link href="/discover">Discover</Link>
             <Link href="/docs">Library</Link>
-            <Link href="/history">History</Link>
             <Link href="/chat">
               Studio <ArrowUpRight size={14} />
             </Link>
@@ -316,7 +316,9 @@ function Content({ children }: { children: React.ReactNode }) {
           </nav>
         )}
         <div className="flex items-center gap-2 justify-end">
-          <TrailMenu key={path} value={trail} onChange={changeTrail} />
+          {path !== "/" && (
+            <TrailMenu key={path} value={trail} onChange={changeTrail} />
+          )}
           <button className="chip glass" onClick={settings} disabled={busy}>
             {ai || profile.id ? <Cloud size={16} /> : <HardDrive size={16} />}
             {profile.connected
@@ -332,7 +334,6 @@ function Content({ children }: { children: React.ReactNode }) {
           </button>
           {path === "/" ? (
             <>
-              <ThemeToggle />
               <button
                 className="menu-trigger"
                 onClick={() => menu.current?.showModal()}

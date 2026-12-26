@@ -16,12 +16,17 @@ const Motion = createContext({
 });
 export const useMotion = () => useContext(Motion);
 
+const motionKey = "anvyrith-motion-v2";
+
 export function MotionProvider({ children }: { children: ReactNode }) {
-  // Pause is scoped to this visit, including client-side navigation.
-  // Older releases stored "off" indefinitely and could strand the hero on its poster.
+  // Motion is on until the visitor turns it off. That choice is remembered,
+  // and the control stays on screen so it can always be reversed.
   const [gentle, setGentle] = useState(false);
   const [playing, setPlaying] = useState(true);
   useEffect(() => {
+    try {
+      if (localStorage.getItem(motionKey) === "off") setPlaying(false);
+    } catch {}
     const query = matchMedia("(prefers-reduced-motion: reduce)");
     const change = () => {
       setGentle(query.matches);
@@ -35,7 +40,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       value={{
         playing,
         gentle,
-        toggle: () => setPlaying((value) => !value),
+        toggle: () => {
+          setPlaying(!playing);
+          try {
+            localStorage.setItem(motionKey, playing ? "off" : "on");
+          } catch {}
+        },
       }}
     >
       {children}
