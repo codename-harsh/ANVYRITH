@@ -16,6 +16,7 @@ import { Toaster } from "sonner";
 import { ThemeToggle } from "./theme-toggle";
 import { useWorkspace } from "./auth-gate";
 
+import { ShatterProvider } from "./shatter";
 import { MotionProvider, MotionButton, useMotion } from "./motion";
 
 function Mark() {
@@ -45,7 +46,9 @@ function Mark() {
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <MotionProvider>
-      <Content>{children}</Content>
+      <ShatterProvider>
+        <Content>{children}</Content>
+      </ShatterProvider>
     </MotionProvider>
   );
 }

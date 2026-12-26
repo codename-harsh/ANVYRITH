@@ -488,6 +488,34 @@ html .scene.showcase > footer {
   margin: 0;
 }
 
+/* Sections below the film arrive with the scroll. Browsers without scroll
+   timelines, and visitors who turned motion off, see them in place. */
+@supports (animation-timeline: view()) {
+  .scene[data-motion="on"] :is(.mk-tools, .mk-find) li {
+    animation: mk-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+  .scene[data-motion="on"] .mk-end mark {
+    background: linear-gradient(var(--mark, #ffe02e) 0 0) 0 0 / 100% 100%
+      no-repeat;
+    animation: mk-stroke linear both;
+    animation-timeline: view();
+    animation-range: entry 60% cover 45%;
+  }
+}
+@keyframes mk-rise {
+  from {
+    opacity: 0.15;
+    transform: translateY(46px) rotate(-0.6deg);
+  }
+}
+@keyframes mk-stroke {
+  from {
+    background-size: 0% 100%;
+    color: var(--fg);
+  }
+}
 /* On squarer landscape windows the pile fills more of the frame, so keep the intro clear of it. */
 @media (min-width: 761px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 31/20) {
   .mk-open p {

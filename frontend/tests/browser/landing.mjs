@@ -86,6 +86,32 @@ try {
   assert.deepEqual(errors, []);
   await context.close();
   console.log("demo and upload");
+
+  // Leaving for the workspace breaks the page like glass, then gets out of the way.
+  for (const motion of ["no-preference", "reduce"]) {
+    const { page, errors, context } = await open(gpu, 820, 1180);
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.evaluate(() => {
+      const seen = new MutationObserver(() => (window.broke = true));
+      seen.observe(document.querySelector(".shatter"), { attributes: true });
+    });
+    await page.locator(".mk-tools a[href='/chat?tool=notes']").click();
+    await page.waitForURL(/\/chat\?tool=notes$/);
+    await page
+      .locator(".shatter:not([data-on])")
+      .waitFor({ state: "attached" });
+    assert.equal(
+      await page.evaluate(() => !!window.broke),
+      motion !== "reduce",
+      "glass with motion " + motion,
+    );
+    await page.goBack();
+    // Back returns to the same place on the page, below the film.
+    await page.locator(".mk-tools").waitFor();
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  console.log("glass break");
 } finally {
   await gpu.close();
 }

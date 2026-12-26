@@ -2,12 +2,12 @@
 import { useRef, useState, useEffect } from "react";
 import { useWorkspace } from "./auth-gate";
 import { workspaceSignal } from "@/lib/store";
-import { useRouter } from "next/navigation";
+import { useShatter } from "./shatter";
 import { ArrowUpRight, Upload } from "lucide-react";
 export function useStartPDF(pdfOnly = true) {
   const { ai, profile, busy, setBusy, loading, refresh } = useWorkspace();
   const format = ai || pdfOnly ? "PDF" : "file";
-  const router = useRouter();
+  const shatter = useShatter();
   const input = useRef<HTMLInputElement>(null),
     running = useRef(false),
     mounted = useRef(true);
@@ -40,7 +40,7 @@ export function useStartPDF(pdfOnly = true) {
       await refresh();
       signal.throwIfAborted();
       if (mounted.current)
-        router.push("/chat?doc=" + encodeURIComponent(id) + "&start=1");
+        shatter("/chat?doc=" + encodeURIComponent(id) + "&start=1");
     } catch (e) {
       error(
         e instanceof Error

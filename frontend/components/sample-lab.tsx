@@ -19,12 +19,15 @@ import { toast } from "sonner";
 import { indexPDF } from "@/lib/library";
 import { guide, findEvidence } from "@/lib/field-guide";
 import { useWorkspace } from "./auth-gate";
+import { useShatter } from "./shatter";
 
 const initial = guide[0].question;
 const quick = [initial, guide[1].question, "झील की पारदर्शिता कैसे मापते हैं?"];
 export function SampleLab({ selection }: { selection: { page: number } }) {
   const startPage = selection.page;
   const { ai, loading } = useWorkspace();
+  const shatter = useShatter();
+  const opener = useRef<HTMLButtonElement>(null);
   const [question, ask] = useState(guide[startPage].question),
     [draft, edit] = useState(""),
     [page, show] = useState(startPage),
@@ -77,7 +80,7 @@ export function SampleLab({ selection }: { selection: { page: number } }) {
   }
   async function open() {
     if (ai) {
-      location.assign("/chat");
+      shatter("/chat", opener.current ?? undefined);
       return;
     }
     status("Opening sample…");
@@ -99,7 +102,10 @@ export function SampleLab({ selection }: { selection: { page: number } }) {
           quiz ? challenge.question : draft.trim() || question,
         );
       } catch {}
-      location.assign("/chat?doc=" + encodeURIComponent(id) + "&sample=1");
+      shatter(
+        "/chat?doc=" + encodeURIComponent(id) + "&sample=1",
+        opener.current ?? undefined,
+      );
     } catch (e) {
       toast.error((e as Error).message);
       status("");
@@ -281,6 +287,7 @@ export function SampleLab({ selection }: { selection: { page: number } }) {
           <button
             className="continue-sample"
             disabled={loading || !!opening}
+            ref={opener}
             onClick={open}
           >
             {opening || (ai ? "Open shared studio" : "Continue in Studio")}{" "}

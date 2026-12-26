@@ -265,3 +265,17 @@ html .scene.workspace.workspace.scene .composer .send {
     object-position: 60% 72%;
   }
 }
+
+/* Glass-break transition out of the landing page (components/shatter.tsx). */
+.shatter {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: none;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+}
+.shatter[data-on] {
+  display: block;
+}
