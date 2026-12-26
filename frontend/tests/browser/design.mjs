@@ -27,7 +27,7 @@ try {
       waitUntil: "domcontentloaded",
     });
     assert.equal(response.status(), 200);
-    await page.locator(route ? ".workspace-title" : ".field-card").waitFor();
+    await page.locator(route ? ".workspace-title" : ".mk-open h1").waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(800);
   };
@@ -47,10 +47,13 @@ try {
         await snap((route || "home") + width);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
-    await click("Switch to light theme");
-    await page.waitForTimeout(420);
-    await snap((route || "home") + "-light");
-    await click("Switch to dark theme");
+    // The landing page has one look, so only working pages switch theme.
+    if (route) {
+      await click("Switch to light theme");
+      await page.waitForTimeout(420);
+      await snap(route + "-light");
+      await click("Switch to dark theme");
+    }
     if (route) {
       await page.keyboard.press("/");
       assert.ok(
@@ -61,8 +64,8 @@ try {
       );
     }
     if (!route) {
-      await click("Next featured question");
-      await page.locator(".field-question").click();
+      await page.locator("#preview").scrollIntoViewIfNeeded();
+      await click("Thermocline");
       await page.waitForFunction(
         () =>
           document.querySelector(".lab-reader h3")?.textContent ===

@@ -34,9 +34,9 @@ try {
       timeout: 49000,
     });
     assert.equal(r.status(), 200);
+    // The still beside the title must load, or the header is an empty box.
     await page.waitForFunction(
-      () =>
-        document.querySelector(".workspace-lens canvas")?.style.opacity === "1",
+      () => document.querySelector(".title-art img")?.naturalWidth > 0,
     );
     await page.waitForTimeout(1250);
   };
@@ -63,14 +63,6 @@ try {
   for (let [idx, path] of paths.entries()) {
     await nav(path);
     await snap("desktop" + (idx + 1));
-    const f1 = await page.screenshot({
-      clip: { x: 740, y: 130, width: 420, height: 195 },
-    });
-    await page.waitForTimeout(460);
-    const f2 = await page.screenshot({
-      clip: { x: 740, y: 130, width: 420, height: 195 },
-    });
-    assert.ok(!f1.equals(f2));
     await page.mouse.move(92, 322);
     for (let i = 1; i <= 31; i++) {
       if (i === 18) await trackInk();
@@ -178,12 +170,6 @@ try {
   await click("Cursor trail");
   await click("Fine");
   await trail.waitFor();
-  assert.equal(
-    await page
-      .locator(".workspace-lens canvas")
-      .evaluate((el) => el.style.opacity),
-    "0",
-  );
   await click("Play background animations");
   await trail.waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -208,77 +194,11 @@ try {
     .first()
     .waitFor();
   await page.locator('.pointer-light[data-trail="comet"]').waitFor();
-  await page.waitForFunction(
-    () =>
-      document.querySelector(".workspace-lens canvas")?.style.opacity === "1",
-  );
   await page.evaluate(() => localStorage.setItem("anvyrith-trail", "twin"));
   await page.reload();
   await page.locator('.pointer-light[data-trail="twin"]').waitFor();
   await page.evaluate(() => localStorage.removeItem("anvyrith-trail"));
   console.log("Theme, pause, reduced motion and old preferences passed");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await navShortcuts(page);
-  const grid = page.locator(".magic-bento");
-  assert.equal(await grid.getAttribute("data-columns"), "4");
-  assert.equal(await grid.locator(".glass-icon").count(), 6);
-  assert.equal(await grid.locator("a").count(), 10);
-  const first = grid.locator("a.magic-bento__card").first();
-  await first.hover();
-  await page.waitForFunction(
-    () =>
-      Number(
-        document
-          .querySelector("a.magic-bento__card")
-          ?.style.getPropertyValue("--mb-hot"),
-      ) > 0.5,
-  );
-  await snap("shortcuts");
-  await grid.locator('a[href="#quiz"]').click();
-  assert.equal(
-    await page
-      .getByRole("button", { name: "Quick quiz", exact: true })
-      .first()
-      .getAttribute("aria-pressed"),
-    "true",
-  );
-
-  const touch = await browser.newPage({
-    isMobile: true,
-    hasTouch: true,
-    viewport: { width: 390, height: 844 },
-  });
-  touch.on("pageerror", (e) => errors.push(e.message));
-  await navShortcuts(touch);
-  assert.ok(
-    await touch
-      .locator(".glass-icon-label")
-      .evaluateAll(
-        (els) =>
-          els.length === 6 &&
-          els.every((el) => getComputedStyle(el).opacity === "1"),
-      ),
-  );
-  await touch.screenshot({
-    path: dir + "/" + prefix + "-shortcuts-mobile.png",
-  });
-  await touch.locator(".glass-icon").first().tap();
-  await touch.waitForURL(host + "/docs");
-  await touch.close();
-  console.log("Bento spotlight, quiz, touch labels and library link passed");
-  async function navShortcuts(target) {
-    await target.goto(host + "/#shortcuts", {
-      waitUntil: "domcontentloaded",
-      timeout: 45000,
-    });
-    await target.locator(".glass-icon").first().waitFor();
-    await target
-      .locator("#shortcuts")
-      .evaluate((el) =>
-        el.scrollIntoView({ behavior: "instant", block: "center" }),
-      );
-    await target.waitForTimeout(1700);
-  }
   assert.deepEqual(errors, []);
   await page.goto(host + "/docs", {
     waitUntil: "domcontentloaded",

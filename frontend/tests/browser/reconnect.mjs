@@ -100,7 +100,7 @@ try {
   await page.waitForURL(host + "/docs?test=offline");
   await page.waitForFunction(
     () =>
-      !!document.querySelector(".workspace-lens") &&
+      !!document.querySelector(".title-art") &&
       !history.state?.avReconnecting,
   );
   assert.deepEqual(await page.evaluate(() => caches.keys()), []);
