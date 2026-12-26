@@ -46,7 +46,7 @@ const noise = (n: number) => {
 
 export type Pile = {
   draw(p: number, pointer: { x: number; y: number }): void;
-  resize(): void;
+  resize(tall?: boolean): void;
   quality(scale: number): void;
   dispose(): void;
 };
@@ -199,7 +199,7 @@ export function createPile(canvas: HTMLCanvasElement, phone: boolean): Pile {
     };
   };
   const middle = { x: 0, z: (spot(0, 0).z + spot(lines - 1, 0).z) / 2 };
-  const path = shots(phone, middle);
+  let path = shots(phone, middle);
 
   // --- The highlighter. Its origin is the nib. ---
   const pen = new Group();
@@ -392,7 +392,9 @@ export function createPile(canvas: HTMLCanvasElement, phone: boolean): Pile {
       sky.intensity = mix(0.42, 0.16, inside);
       renderer.render(scene, view);
     },
-    resize() {
+    resize(tall) {
+      // Rotating a tablet swaps the camera path along with the page layout.
+      if (tall !== undefined) path = shots(tall, middle);
       width = canvas.clientWidth || 1;
       height = canvas.clientHeight || 1;
       const cap = 1.5;

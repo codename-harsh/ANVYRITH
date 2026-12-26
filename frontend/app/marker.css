@@ -488,6 +488,12 @@ html .scene.showcase > footer {
   margin: 0;
 }
 
+/* On squarer landscape windows the pile fills more of the frame, so keep the intro clear of it. */
+@media (min-width: 761px) and (min-aspect-ratio: 6/5) and (max-aspect-ratio: 31/20) {
+  .mk-open p {
+    max-width: 31vw;
+  }
+}
 @media (max-width: 1000px) {
   html .scene.showcase .mast > nav {
     display: none;
@@ -496,7 +502,7 @@ html .scene.showcase > footer {
     display: inline-flex;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-aspect-ratio: 6/5) {
   .showcase .landing :is(h1, h2) {
     font-size: clamp(42px, 13.2vw, 64px);
   }

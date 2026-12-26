@@ -5,6 +5,8 @@ import { useMotion } from "@/components/motion";
 import type { Pile } from "./scene";
 import { beatOpacity, counter } from "./timeline";
 
+// Keep in step with the same query in marker.css.
+const TALL = "(max-width: 760px), (max-aspect-ratio: 6/5)";
 const questions = [
   ["en", "What is a thermocline?"],
   ["hi", "थर्मोक्लाइन क्या है?"],
@@ -32,7 +34,7 @@ export function Film({
     const [number, unit] = section.querySelectorAll<HTMLElement>(
       ".mk-count b, .mk-count span",
     );
-    const phone = matchMedia("(max-width: 760px)");
+    const phone = matchMedia(TALL);
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     let pile: Pile | undefined;
     let frame = 0,
@@ -118,7 +120,7 @@ export function Film({
       if (visible) wake();
     });
     const size = new ResizeObserver(() => {
-      pile?.resize();
+      pile?.resize(phone.matches);
       wake();
     });
 
@@ -131,7 +133,7 @@ export function Film({
         ]);
         if (stopped) return;
         pile = createPile(surface, phone.matches);
-        pile.resize();
+        pile.resize(phone.matches);
         shown = target();
         pile.draw(shown, pointer);
         surface.dataset.ready = "true";
@@ -170,7 +172,7 @@ export function Film({
   const still = (n: number) =>
     !moving && (
       <picture>
-        <source media="(max-width: 760px)" srcSet={`/pile-${n}-tall.webp`} />
+        <source media={TALL} srcSet={`/pile-${n}-tall.webp`} />
         <img src={`/pile-${n}.webp`} alt="" loading="lazy" />
       </picture>
     );
