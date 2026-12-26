@@ -54,8 +54,8 @@ export function PointerLight({ style }: { style: TrailStyle }) {
       tile.width = tile.height = 128;
       const brush = tile.getContext("2d")!;
       const g = brush.createRadialGradient(64, 64, 0, 64, 64, 64);
-      const tint = dark ? "#007f87" : "#22ffdb";
-      g.addColorStop(0, dark ? "#007274" : "#baffff");
+      const tint = dark ? "#8a6d00" : "#ffe02e";
+      g.addColorStop(0, dark ? "#7d6200" : "#fff4b0");
       g.addColorStop(0.12, tint + "bf");
       g.addColorStop(0.36, tint + "56");
       g.addColorStop(0.66, tint + "19");
@@ -96,7 +96,7 @@ export function PointerLight({ style }: { style: TrailStyle }) {
         const progress = Math.max(0, (now - ring.at) / pulseLife);
         const fade = (1 - progress) ** 1.5;
         const radius = 6 + 61 * (1 - (1 - progress) ** 3);
-        ctx.strokeStyle = ring.dark ? "#00645e" : "#54ffdb";
+        ctx.strokeStyle = ring.dark ? "#7d6200" : "#ffe02e";
         for (const [width, opacity] of [
           [8, 0.12],
           [1.6, 0.95],
@@ -110,7 +110,7 @@ export function PointerLight({ style }: { style: TrailStyle }) {
         if (progress > 0.12) {
           ctx.lineWidth = 1;
           ctx.globalAlpha = 0.6 * fade;
-          ctx.strokeStyle = ring.dark ? "#00534e" : "#eafff9";
+          ctx.strokeStyle = ring.dark ? "#5e4a00" : "#fffbe6";
           ctx.beginPath();
           ctx.arc(ring.x, ring.y, radius * progress, 0, 2 * Math.PI);
           ctx.stroke();
@@ -136,8 +136,8 @@ export function PointerLight({ style }: { style: TrailStyle }) {
         panel.style.setProperty("--pointer-y", head.y - rect.top + "px");
       }
       const wash = darkInk ? teal : mint;
-      const glow = darkInk ? "#008e80" : "#31ffce";
-      const ink = darkInk ? "#00453c" : "#f4fffd";
+      const glow = darkInk ? "#8a6d00" : "#ffe02e";
+      const ink = darkInk ? "#4d3c00" : "#fffbe6";
       ctx.lineCap = "round";
       // Limit the tail in both time and CSS pixels, even on fast flicks.
       const length = reading ? 105 : style === "comet" ? 196 : 185;
@@ -204,7 +204,7 @@ export function PointerLight({ style }: { style: TrailStyle }) {
               );
               ctx.stroke();
             } else {
-              ctx.fillStyle = darkInk ? ink : "#90ffe9";
+              ctx.fillStyle = darkInk ? ink : "#ffe97a";
               ctx.beginPath();
               ctx.arc(x, y, 0.55 + 1.35 * amount, 0, Math.PI * 2);
               ctx.fill();
@@ -232,8 +232,8 @@ export function PointerLight({ style }: { style: TrailStyle }) {
             const tint = prism
               ? "hsl(" + (164 + 218 * u) + " 96% " + (darkInk ? 32 : 74) + "%)"
               : darkInk
-                ? "#00666c"
-                : "#67ffda";
+                ? "#7d6200"
+                : "#ffe55c";
             ctx.shadowColor = tint;
             ctx.beginPath();
             ctx.moveTo(a.x + vx * start, a.y + vy * start);
@@ -263,7 +263,7 @@ export function PointerLight({ style }: { style: TrailStyle }) {
               a.y + dy * ratio + side * offsetY,
             );
             ctx.lineWidth = (side ? 1.25 : 1.7) * (0.3 + 0.7 * weight);
-            ctx.strokeStyle = darkInk ? ink : side > 0 ? "#b6caff" : "#8cffe7";
+            ctx.strokeStyle = darkInk ? ink : side > 0 ? "#b6caff" : "#ffe97a";
             ctx.stroke();
           }
           prevX = offsetX;

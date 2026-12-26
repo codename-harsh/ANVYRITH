@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { Optics } from "./optics";
 import { Search, X } from "lucide-react";
 
 const sections = {
-  Studio: ["01", "Document research"],
-  Library: ["02", "Document collection"],
-  Discover: ["03", "Academic search"],
-  History: ["04", "Research archive"],
+  Studio: ["01", "Document research", 3],
+  Library: ["02", "Document collection", 0],
+  Discover: ["03", "Academic search", 2],
+  History: ["04", "Research archive", 4],
 };
 type Section = keyof typeof sections;
 
@@ -19,30 +18,23 @@ export function WorkspaceTitle({
   children: ReactNode;
   upload?: boolean;
 }) {
-  const [index, label] = sections[section];
+  const [index, label, still] = sections[section];
   return (
     <div className="workspace-title" data-section={section}>
-      <div
-        className="workspace-lens"
-        aria-hidden="true"
-        style={
-          {
-            "--poster": "url(/glass-" + Number(index) + ".webp)",
-            "--poster-dusk": "url(/glass-" + Number(index) + "-dusk.webp)",
-          } as React.CSSProperties
-        }
-      >
-        <Optics section={Number(index)} />
-      </div>
+      {/* Stills from the landing film: same paper, no WebGL on working pages. */}
+      <picture className="title-art">
+        <source
+          media="(max-width: 760px)"
+          srcSet={"/pile-" + still + "-tall.webp"}
+        />
+        <img src={"/pile-" + still + ".webp"} alt="" />
+      </picture>
       <div>
         <div className="section-index">
           <span>{index}</span>
           {label}
         </div>
-        <h1>
-          {upload ? "Upload" : section}
-          <span aria-hidden="true">.</span>
-        </h1>
+        <h1>{upload ? "Upload" : section}</h1>
         <p>{children}</p>
       </div>
     </div>

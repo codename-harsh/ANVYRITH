@@ -1,0 +1,267 @@
+/* Working pages: the landing page's desk, paper and highlighter, without 3D.
+   Loaded last, and the class names are doubled so these rules beat the older
+   layers without !important. */
+html .scene.workspace.workspace.scene {
+  --base: #0b0a09;
+  --layer: #161412;
+  --fg: #f4eee2;
+  --muted: #a8a196;
+  --line: #f4eee226;
+  --lav: #ffe02e;
+  --sky: #ffe02e;
+  --accent: #ffe02e;
+  --tone: #ffe02e;
+  --wash: #f4eee20a;
+  --glow: transparent;
+  --curve: 4px;
+  --ink: #1d1a16;
+  --serif: "Anton", Impact, sans-serif;
+  --display: "Anton", Impact, "Nirmala UI", sans-serif;
+  background: var(--base);
+  color: var(--fg);
+  font-family: "Geist Variable", "Nirmala UI", sans-serif;
+}
+html.day .scene.workspace.workspace.scene {
+  --base: #f6f1e6;
+  --layer: #fffcf5;
+  --fg: #1d1a16;
+  --muted: #5d564b;
+  --line: #1d1a1630;
+  --lav: #6b5500;
+  --sky: #6b5500;
+  --accent: #6b5500;
+  --tone: #6b5500;
+  --wash: #1d1a1608;
+}
+html .scene.workspace.workspace.scene ::selection {
+  background: #ffe02e;
+  color: #1d1a16;
+}
+.workspace :is(.landscape, .stars),
+html .workspace::before {
+  display: none !important;
+}
+
+/* One corner radius instead of pills and glass */
+html
+  .scene.workspace.workspace.scene
+  :is(
+    button,
+    select,
+    input,
+    textarea,
+    .chip,
+    .primary,
+    .composer,
+    .index-controls,
+    .index-empty,
+    .return-row,
+    .panel,
+    .askbox,
+    .mode-card,
+    .workspace-nav,
+    .workspace-nav a,
+    .trail-options,
+    .context-pill,
+    kbd
+  ) {
+  border-radius: 4px;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(
+    .composer,
+    .index-controls,
+    .index-empty,
+    .return-row,
+    .panel,
+    .starting-points button,
+    .topic-art,
+    .mode-card
+  ) {
+  background: var(--layer);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(.composer, .index-controls):focus-within {
+  border-color: var(--lav);
+}
+
+/* Header */
+html .scene.workspace.workspace.scene .logo {
+  color: var(--fg);
+  font: 400 23px/1 var(--display);
+  letter-spacing: 0.02em;
+}
+html .scene.workspace.workspace.scene .logo svg {
+  color: var(--fg);
+  --fold-light: #ffe02e;
+  --fold-shadow: #a8930f;
+}
+html .scene.workspace.workspace.scene .mast .workspace-nav {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html .scene.workspace.workspace.scene .mast .workspace-nav a:hover {
+  background: var(--wash);
+  color: var(--fg);
+}
+html .scene.workspace.workspace.scene .mast .workspace-nav a[aria-current] {
+  background: #ffe02e;
+  color: #1d1a16;
+  box-shadow: none;
+}
+html .scene.workspace.workspace.scene .mast .workspace-nav a::after {
+  display: none;
+}
+
+/* Titles */
+html .scene.workspace.workspace.scene .workspace-title {
+  position: relative;
+  isolation: isolate;
+}
+html .scene.workspace.workspace.scene .workspace-title h1 {
+  width: fit-content;
+  font: 400 clamp(56px, 6.4vw, 112px) / 1.1 var(--display);
+  letter-spacing: 0;
+  background: linear-gradient(#ffe02e 0 0) 0 88% / 100% 0.12em no-repeat;
+}
+.title-art {
+  position: absolute;
+  z-index: -1;
+  top: -90px;
+  right: calc(50% - 50vw);
+  width: min(62vw, 1100px);
+  height: calc(100% + 150px);
+  mask-image:
+    linear-gradient(90deg, transparent, #000 45%),
+    linear-gradient(transparent 12%, #000 46%, #000 62%, transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.title-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 55%;
+}
+/* Icons were three pastel hues. The accent is one colour. */
+html
+  .scene.workspace.workspace.scene
+  :is(.starting-points button, .topic-art):nth-child(n) {
+  --ink: var(--lav);
+  border-radius: 4px;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(.starting-points button, .topic-art):nth-child(n):hover {
+  --ink: #1d1a16;
+}
+html .scene.workspace.workspace.scene .topic-art small {
+  font-family: "Geist Variable", "Nirmala UI", sans-serif;
+}
+html.day .title-art {
+  display: none;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(
+    .index-empty strong,
+    .panel h1,
+    .policy h1,
+    .topic-art,
+    .section-line h2
+  ) {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+html .scene.workspace.workspace.scene .index-empty strong em {
+  padding: 0 0.1em;
+  background: #ffe02e;
+  color: #1d1a16;
+  font: inherit;
+}
+
+/* Actions: yellow means "do this", nothing else does. */
+html .scene.workspace.workspace.scene :is(.primary, .composer .send) {
+  background: #ffe02e;
+  color: #1d1a16;
+  border: 0;
+  box-shadow: none;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(.primary, .composer .send):hover:enabled,
+html .scene.workspace.workspace.scene a.primary:hover {
+  background: #f1eadb;
+}
+html .scene.workspace.workspace.scene :is(.primary, .send):disabled {
+  background: var(--line);
+  color: var(--muted);
+  opacity: 1;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(.starting-points button, .topic-art):hover {
+  background: #ffe02e;
+  color: #1d1a16;
+  --ink: #1d1a16;
+}
+html
+  .scene.workspace.workspace.scene
+  :is(.starting-points button, .topic-art):hover
+  * {
+  color: inherit;
+}
+html .scene.workspace.workspace.scene :is(.starting-points button, .topic-art) {
+  --ink: var(--lav);
+}
+
+/* Empty-state art in paper */
+html .scene.workspace.workspace.scene :is(.file-fan, .thread-art) i,
+html .scene.workspace.workspace.scene .file-fan::before,
+html .scene.workspace.workspace.scene .file-fan::after {
+  background: #f1eadb;
+  border-color: #cfc5b0;
+  border-radius: 3px;
+  box-shadow: 0 3px 9px #0004;
+}
+html .scene.workspace.workspace.scene .file-fan::before,
+html .scene.workspace.workspace.scene .file-fan::after {
+  background: #b9ad95;
+}
+html .scene.workspace.workspace.scene :is(.file-fan, .thread-art) i:last-child {
+  background: #ffe02e;
+}
+html .scene.workspace.workspace.scene .composer .send {
+  border-radius: 4px;
+}
+
+/* One highlighter stroke when a page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .scene.workspace.workspace.scene[data-motion="on"] .workspace-title h1 {
+    animation: ink-stroke 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes ink-stroke {
+  from {
+    background-size: 0 0.12em;
+  }
+}
+@media (max-width: 760px) {
+  .title-art {
+    top: -40px;
+    width: 50vw;
+    height: calc(100% + 60px);
+    opacity: 0.6;
+  }
+  .title-art img {
+    object-position: 60% 72%;
+  }
+}

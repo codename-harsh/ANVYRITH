@@ -2,6 +2,7 @@ import "@fontsource-variable/geist";
 import { account, configured, personal } from "@/lib/server-account";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/anton/latin-400.css";
 import "./globals.css";
 import "./studio.css";
 import "./aurora.css";
@@ -12,6 +13,7 @@ import "./collection.css";
 import "./study-flow.css";
 import "./workspace-glass.css";
 import "./workbench.css";
+import "./ink.css";
 import type { Metadata } from "next";
 import { AuthGate } from "@/components/auth-gate";
 import { Shell } from "@/components/shell";
@@ -20,11 +22,19 @@ import { Shell } from "@/components/shell";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "ANVYRITH — Research Reimagined.",
+  metadataBase: new URL("https://anvyrith.dpdns.org"),
+  title: "ANVYRITH: ask your PDF, see the exact line",
   authors: [
     { name: "Harsh", url: "https://www.linkedin.com/in/codenameharsh07/" },
   ],
-  description: "Multilingual RAG research assistant",
+  description:
+    "Ask a PDF in English, Hindi or Hinglish and check the answer on the page it came from.",
+  openGraph: {
+    type: "website",
+    siteName: "ANVYRITH",
+    images: [{ url: "/share.jpg", width: 1200, height: 630, alt: "" }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({
