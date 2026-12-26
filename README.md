@@ -1,6 +1,8 @@
 # ANVYRITH
 
-> **Evidence-first multilingual RAG.**
+**Ask a PDF in English, Hindi or Hinglish, and check the answer on the page it came from.**
+
+![A pile of 412 pages beside the headline "Ask your PDF. See the exact line."](frontend/public/share.jpg)
 
 [Open ANVYRITH](https://anvyrith.dpdns.org) · [Try the interactive demo](https://anvyrith.dpdns.org/#preview)
 
@@ -8,7 +10,7 @@ ANVYRITH combines a personal document studio with an optional shared FastAPI res
 
 ## Try the personal studio
 
-Choose **Explore Demo**, ask “What is a thermocline?” or “झील के पानी की पारदर्शिता कैसे मापते हैं?” and open a source marker. Choose **Summary**, **Revision chart**, or **Notes** to turn the same material into study aids. Use **Sources** to add up to three other documents already imported into this browser.
+Choose **Try a sample**, ask “What is a thermocline?” or “झील के पानी की पारदर्शिता कैसे मापते हैं?” and open a source marker. Choose **Summary**, **Revision chart**, or **Notes** to turn the same material into study aids. Use **Sources** to add up to three other documents already imported into this browser.
 
 - For guests, files, annotations, project labels and up to 60 recent answers live in IndexedDB, scoped to the current browser profile and domain. Clearing site data removes them. Export notes before switching devices or domains.
 - Optional Google sign-in, private storage and personal OpenRouter authorization require the [account setup](docs/studio.md#account-setup).

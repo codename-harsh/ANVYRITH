@@ -17,6 +17,7 @@ Use Tab to reach the skip link. Press / on a workspace start screen to focus its
 From `frontend` run `npm test`, `npm run lint`, `npx tsc --noEmit --incremental false` and `npm run build`. Start the production server with `npm run start`. With Playwright Core and Chromium installed, run each browser script separately. Set `PLAYWRIGHT_CORE` to an absolute module path if installed outside the project.
 
 ```sh
+node tests/browser/landing.mjs http://localhost:3000
 node tests/browser/design.mjs http://localhost:3000
 node tests/browser/study.mjs http://localhost:3000
 node tests/browser/workspace.mjs http://localhost:3000

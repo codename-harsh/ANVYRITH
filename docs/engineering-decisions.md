@@ -9,4 +9,4 @@
 7. **Provider integrations are isolated.** Cohere and Gemini clients can be replaced or mocked without rewriting pipeline orchestration.
 8. **Query traces are persisted.** Evaluation and UI history consume the same evidence trace used during generation.
 9. **Alembic owns schema evolution.** Runtime `create_all()` is not used in production.
-10. **The visual language is deliberately quiet.** Dense information hierarchy, neutral surfaces, restrained motion, and evidence visibility take precedence over decorative AI-dashboard patterns.
+10. **The visual language of the working pages is deliberately quiet.** The landing page is the exception, see [decisions.md](decisions.md). Dense information hierarchy, neutral surfaces, restrained motion, and evidence visibility take precedence over decorative AI-dashboard patterns.
