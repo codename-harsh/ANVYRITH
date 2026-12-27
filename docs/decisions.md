@@ -36,6 +36,13 @@
 - **Rejected:** Another mode inside the Studio, a 2,400-line component that every reader would then download. Storing marks as page coordinates was rejected because they would not work in the text view or as citations.
 - **Cost:** The question flow in `frontend/lib/ask.ts` repeats a small part of the Studio's. Marks need the CSS Custom Highlight API; older browsers save them but do not paint them. Scanned pages have no selectable text.
 
+## Each document's position is its own record (December 2026)
+
+- **Context:** The page a student reached was kept only in that browser, so a phone could not continue from the laptop.
+- **Choice:** `frontend/lib/place.ts` stores `{page, at}` in the browser and, when signed in, as a small cloud record per document. The later time wins on opening. A write waits 1.5 seconds and is sent early when the page is hidden.
+- **Rejected:** A field in the notebook. The Studio saves the whole notebook at once, so every page turn could overwrite a note made on another device.
+- **Cost:** The order trusts each device's clock. A document left open elsewhere does not move by itself; it reads the position when it is opened again.
+
 ## Run server code beside the database (December 2026)
 
 - **Context:** Signed in, each library request took about 2 seconds and saving a note took 4.5. The database is in Mumbai (`ap-south-1`), but Vercel ran the functions in its default US region, so every session check and query crossed the world.

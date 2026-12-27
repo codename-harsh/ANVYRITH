@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { useWorkspace } from "./auth-gate";
 import { get } from "@/lib/store";
 import { localLogs } from "@/lib/library";
+import { lastPlace } from "@/lib/place";
 import { dueCards, type Schedule } from "@/lib/review";
 import { BookOpen, ArrowUpRight } from "lucide-react";
 
@@ -20,19 +21,19 @@ export function Resume() {
     setLast(undefined);
     if (ai || !docs.length) return;
     async function load() {
-      const owner = profile.id || "guest";
-      const logs = await localLogs();
-      const recent = localStorage.getItem("av-recent:" + owner);
       const available = docs.filter(
         (d) => d.status === "complete" && d.n_chunks,
       );
+      const [logs, last] = await Promise.all([
+        localLogs(),
+        lastPlace(available.map((d) => d.id)),
+      ]);
       const id =
-        available.find((d) => d.id === recent)?.id ||
+        last.id ||
         logs.find((l) => available.some((d) => d.id === l.doc_id))?.doc_id;
       if (!id) return;
       const entry = logs.find((l) => l.doc_id === id);
-      const page =
-        Number(localStorage.getItem("av-position:" + owner + ":" + id)) || 1;
+      const page = last.page(id);
       const book = await get<{
         schedule?: Schedule;
         deck?: string[];

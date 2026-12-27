@@ -14,6 +14,7 @@ import {
   request,
   workspaceSignal,
 } from "./store";
+import { forgetPlace } from "./place";
 import { papers, guestHistoryKey, historyKey } from "./workspace-keys";
 
 export type Passage = {
@@ -177,12 +178,7 @@ export const updateLogs = async (
 export const logEntry = (entry: Entry) =>
   updateLogs((old) => [entry, ...(old ?? [])].slice(0, 60));
 export async function removePaper(id: string) {
-  const owner = identity();
-  try {
-    localStorage.removeItem("av-position:" + owner + ":" + id);
-    if (localStorage.getItem("av-recent:" + owner) === id)
-      localStorage.removeItem("av-recent:" + owner);
-  } catch {}
+  await forgetPlace(id);
   if (guest()) {
     await localDel(id, await papers());
     await localDel("av-meta:" + id);

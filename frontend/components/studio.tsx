@@ -83,6 +83,7 @@ import {
   stages,
 } from "@/lib/research";
 import { search } from "@/lib/search";
+import { readPlace, savePlace } from "@/lib/place";
 import { download } from "@/lib/outputs";
 import { Revision, MapView, Compare, Numbers } from "./study-tools";
 import { Dialog } from "./ui/dialog";
@@ -286,8 +287,12 @@ export default function Studio({ paper, initial, start, exit, launch }: Props) {
   );
   useEffect(() => {
     let stop = false;
-    Promise.all([readPaper(paper.id), get<Book>("anvyrith:" + paper.id)])
-      .then(([p, b]) => {
+    Promise.all([
+      readPaper(paper.id),
+      get<Book>("anvyrith:" + paper.id),
+      readPlace(paper.id),
+    ])
+      .then(([p, b, last]) => {
         if (stop) return;
         if (!p) throw Error("Document removed from this browser.");
         latestBook.current = b || empty;
@@ -295,23 +300,11 @@ export default function Studio({ paper, initial, start, exit, launch }: Props) {
         if (JSON.stringify(deck) !== JSON.stringify(b?.deck)) change({ deck });
         update(latestBook.current);
         setSource(p);
-        let lastPage = p.passages[0].page;
-        try {
-          const saved = Number(
-            localStorage.getItem(
-              "av-position:" + (profile.id || "guest") + ":" + paper.id,
-            ),
-          );
-          if (
-            Number.isInteger(saved) &&
-            saved > 0 &&
-            saved <= (p.pages || p.passages.at(-1)?.page || 1)
-          )
-            lastPage = saved;
-        } catch {
-          /* Browser storage is optional. */
-        }
-        setPage(lastPage);
+        setPage(
+          last > 1 && last <= (p.pages || p.passages.at(-1)?.page || 1)
+            ? last
+            : p.passages[0].page,
+        );
       })
       .catch((e) => setError(e.message));
     return () => {
@@ -321,16 +314,8 @@ export default function Studio({ paper, initial, start, exit, launch }: Props) {
   }, [paper.id, profile.id, change]);
   useEffect(() => {
     if (!source || otherSource || source.id !== paper.id) return;
-    try {
-      localStorage.setItem("av-recent:" + (profile.id || "guest"), paper.id);
-      localStorage.setItem(
-        "av-position:" + (profile.id || "guest") + ":" + paper.id,
-        String(page),
-      );
-    } catch {
-      /* Keep reading if browser storage is blocked. */
-    }
-  }, [source, otherSource, profile.id, paper.id, page]);
+    savePlace(paper.id, page);
+  }, [source, otherSource, paper.id, page]);
   useEffect(() => {
     if (initial.length) {
       setTurns(initial);

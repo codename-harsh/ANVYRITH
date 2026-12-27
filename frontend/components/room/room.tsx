@@ -27,6 +27,7 @@ import { loadPDF } from "@/lib/imports";
 import { locate } from "@/lib/locate";
 import { locationLabel, type Evidence } from "@/lib/research";
 import { pace } from "@/lib/pace";
+import { readPlace, savePlace } from "@/lib/place";
 import { PdfSheet, TextSheet, type Size } from "./sheets";
 import { paints, picked, type Mark, type Picked } from "./marks";
 import { Support, type Book, type Tab } from "./support";
@@ -62,6 +63,7 @@ export default function Room({ id }: { id: string }) {
   const owner = profile.id || "guest";
   const [paper, setPaper] = useState<LocalPaper>();
   const [book, setBook] = useState<Book>(blank);
+  const [start, setStart] = useState(1);
   const [problem, setProblem] = useState("");
   useEffect(() => {
     if (loading) return;
@@ -69,14 +71,16 @@ export default function Room({ id }: { id: string }) {
     async function open() {
       if (shared)
         throw Error("Reading mode works with documents saved in your library.");
-      const [p, b] = await Promise.all([
+      const [p, b, at] = await Promise.all([
         id ? readPaper(id) : undefined,
         get<Book>("anvyrith:" + id),
+        id ? readPlace(id) : 1,
       ]);
       if (!live) return;
       if (!p?.passages.length)
         throw Error("This document is not in your library on this device.");
       setBook({ ...blank, ...b });
+      setStart(at);
       setPaper(p);
     }
     open().catch((e) => {
@@ -87,7 +91,9 @@ export default function Room({ id }: { id: string }) {
     };
   }, [id, loading, shared]);
   if (paper)
-    return <Reading {...{ paper, book, setBook, owner }} key={paper.id} />;
+    return (
+      <Reading {...{ paper, book, setBook, owner, start }} key={paper.id} />
+    );
   return (
     <div className="room room-empty" data-tone="dark">
       {problem ? (
@@ -108,16 +114,19 @@ function Reading({
   book,
   setBook,
   owner,
+  start,
 }: {
   paper: LocalPaper;
   book: Book;
   setBook: React.Dispatch<React.SetStateAction<Book>>;
   owner: string;
+  start: number;
 }) {
   const { cloud } = useWorkspace();
   const isPDF = /\.pdf$/i.test(paper.filename);
   const unit = locationLabel(paper.filename);
   const count = paper.pages || paper.passages.at(-1)?.page || 1;
+  const first = start <= count ? start : 1;
   const rows = useMemo(() => group(paper.passages), [paper]);
   const saved = useMemo(() => group(book.clips), [book.clips]);
   const ask = useAsk(paper, owner, cloud);
@@ -131,8 +140,8 @@ function Reading({
   const [shapes, setShapes] = useState<Size[]>([]);
   const [broken, setBroken] = useState(false);
   const [space, setSpace] = useState(0);
-  const [page, setPage] = useState(1);
-  const [near, setNear] = useState<[number, number]>([1, 1]);
+  const [page, setPage] = useState(first);
+  const [near, setNear] = useState<[number, number]>([first, first]);
   const [found, setFound] = useState<Mark>();
   const [selection, setSelection] = useState<Picked>();
   const [pins, setPins] = useState<Evidence[]>(none);
@@ -143,8 +152,7 @@ function Reading({
   const opener = useRef<HTMLButtonElement>(null);
   // The page at the top edge and how far into it, so nothing moves when the
   // panel opens, the size changes or the device turns.
-  const spot = useRef({ page: 1, part: 0 });
-  const place = "av-position:" + owner + ":" + paper.id;
+  const spot = useRef({ page: first, part: 0 });
   const paged = isPDF && look.view === "page" && !broken;
 
   useEffect(() => {
@@ -155,17 +163,10 @@ function Reading({
         view: stored.view === "text" ? "text" : "page",
         size: sizes.includes(stored.size) ? stored.size : 100,
       }));
-      localStorage.setItem("av-recent:" + owner, paper.id);
-      const last = Number(localStorage.getItem(place));
-      if (Number.isInteger(last) && last > 1 && last <= count) {
-        spot.current = { page: last, part: 0 };
-        setPage(last);
-        setNear([last, last]);
-      }
     } catch {
       /* Reading works without browser storage. */
     }
-  }, [owner, paper.id, place, count]);
+  }, []);
   function change(patch: Partial<Look>) {
     const next = { ...look, ...patch };
     setLook(next);
@@ -267,11 +268,8 @@ function Reading({
     measure();
   }, [ready, paged, width, shapes, look.size, measure]);
   useEffect(() => {
-    if (!ready) return;
-    try {
-      localStorage.setItem(place, String(page));
-    } catch {}
-  }, [ready, place, page]);
+    if (ready) savePlace(paper.id, page);
+  }, [ready, paper.id, page]);
 
   function go(n: number) {
     const item = column.current?.children[n - 1] as HTMLElement | undefined;

@@ -43,9 +43,10 @@ export default function Privacy() {
         <p>
           Sign-in uses secure, HTTP-only cookies. Signed-in workspaces store
           files, extracted text, projects, annotations, drafts, reading lists,
-          preferences and up to 60 recent research turns in Supabase. The guest
-          library remains separate unless you choose to copy it. Choosing local
-          inference still syncs signed-in workspace data.
+          the page you reached in each document, preferences and up to 60 recent
+          research turns in Supabase. The guest library remains separate unless
+          you choose to copy it. Choosing local inference still syncs signed-in
+          workspace data.
         </p>
       </section>
       <section>
@@ -82,11 +83,11 @@ export default function Privacy() {
         </p>
         <p>
           Vercel serves anvyrith.vercel.app and anvyrith.dpdns.org directly.
-          Both addresses use the same Supabase
-          account and cloud library. Each address has its own sign-in cookies.
-          Hosting providers and Supabase may process network and diagnostic
-          information such as IP addresses, timestamps and request paths for
-          hosting, reliability and abuse prevention.
+          Both addresses use the same Supabase account and cloud library. Each
+          address has its own sign-in cookies. Hosting providers and Supabase
+          may process network and diagnostic information such as IP addresses,
+          timestamps and request paths for hosting, reliability and abuse
+          prevention.
         </p>
       </section>
       <section>
