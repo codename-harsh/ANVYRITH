@@ -35,3 +35,10 @@
 - **Entry:** Files added on the landing page or in the Library open here. Tables, and files added inside the Studio, open in the Studio.
 - **Rejected:** Another mode inside the Studio, a 2,400-line component that every reader would then download. Storing marks as page coordinates was rejected because they would not work in the text view or as citations.
 - **Cost:** The question flow in `frontend/lib/ask.ts` repeats a small part of the Studio's. Marks need the CSS Custom Highlight API; older browsers save them but do not paint them. Scanned pages have no selectable text.
+
+## Run server code beside the database (December 2026)
+
+- **Context:** Signed in, each library request took about 2 seconds and saving a note took 4.5. The database is in Mumbai (`ap-south-1`), but Vercel ran the functions in its default US region, so every session check and query crossed the world.
+- **Choice:** `frontend/vercel.json` pins the functions to `bom1` (Mumbai).
+- **Rejected:** Caching library data in the browser, which adds stale-data cases without fixing the distance.
+- **Cost:** Readers far from India wait longer for API calls. Static files still come from the nearest edge.
