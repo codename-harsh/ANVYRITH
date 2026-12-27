@@ -283,7 +283,10 @@ export default function Docs() {
           {target?.filename}{" "}
           {ai
             ? "will be removed from the shared index. Saved answers remain."
-            : "and its saved notes and answers will be deleted from this browser."}
+            : "and its saved notes and answers will be permanently deleted from " +
+              (profile.id
+                ? "your cloud library, on every device."
+                : "this browser.")}
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button className="chip" onClick={() => setTarget(null)}>
