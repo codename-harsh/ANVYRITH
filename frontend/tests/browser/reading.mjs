@@ -108,11 +108,10 @@ try {
       mimeType: "application/pdf",
       buffer,
     });
-    await page.waitForURL("**/chat?doc=*");
+    await page.waitForURL("**/read?doc=*");
     const id = new URL(page.url()).searchParams.get("doc");
 
     // Opens on the pages, with nothing else asking for attention.
-    await page.goto(host + "/read?doc=" + id);
     await drawn(1);
     assert.equal(await page.getByLabel("Reading support").count(), 0);
     assert.equal(await page.locator("header.mast, footer").count(), 0);
@@ -260,8 +259,7 @@ try {
         "Speed is distance divided by time.\n\nगति दूरी और समय का अनुपात है।",
       ),
     });
-    await page.waitForURL("**/chat?doc=*");
-    await page.goto(page.url().replace("/chat", "/read"));
+    await page.waitForURL("**/read?doc=*");
     await page.getByText("अनुपात").first().waitFor();
 
     // Phone and portrait tablet.
@@ -284,8 +282,7 @@ try {
       await (
         await file
       ).setFiles({ name: "biology.pdf", mimeType: "application/pdf", buffer });
-      await p.waitForURL("**/chat?doc=*");
-      await p.goto(host + "/read?doc=" + id);
+      await p.waitForURL("**/read?doc=*");
       await p.getByLabel("Page", { exact: true }).selectOption("12");
       await p.waitForFunction(
         () => document.querySelector('[data-sheet="12"] canvas')?.width > 0,

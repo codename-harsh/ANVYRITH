@@ -64,7 +64,7 @@
   height: 40px;
   border-radius: 4px;
 }
-.room :is(.room-icon, .room-days):hover:not(:disabled) {
+.room :is(.room-icon, .room-days, .room-studio):hover:not(:disabled) {
   background: var(--wash);
 }
 .room-empty {
@@ -139,7 +139,9 @@
   background: var(--layer);
   color: var(--fg);
 }
-.room-days {
+:is(.room-days, .room-studio) {
+  display: inline-flex;
+  align-items: center;
   min-height: 40px;
   padding: 0 10px;
   border-radius: 4px;
@@ -677,7 +679,7 @@
   .room-pages {
     justify-content: flex-start;
   }
-  .room-days {
+  .room :is(.room-days, .room-studio) {
     display: none;
   }
   .room-side > header {

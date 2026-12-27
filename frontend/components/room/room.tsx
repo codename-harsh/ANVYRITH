@@ -479,6 +479,13 @@ function Reading({
                 : "Exam today"}
             </button>
           )}
+          <a
+            className="room-studio"
+            href={"/chat?doc=" + encodeURIComponent(paper.id)}
+            title="Summary, quiz, notes and other study tools"
+          >
+            Studio
+          </a>
           <button
             className="room-icon"
             aria-label="Display"

@@ -104,7 +104,7 @@ try {
           "A research team studied seasonal light scattering in lakes. The water was turquoise in summer.",
         ),
       });
-      await page.waitForURL(/chat\?doc=/);
+      await page.waitForURL(/read\?doc=/);
       await visit("docs");
       await page
         .locator(".book-shelf .row")

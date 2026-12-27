@@ -69,6 +69,8 @@ try {
     });
     await b("Dismiss").click();
     await upload(file);
+    await page.waitForURL(/\/read\?doc=/);
+    await page.getByRole("link", { name: "Studio", exact: true }).click();
     await q.waitFor();
     // Choose local answers deliberately for this offline study regression.
     await b("Switch research mode").click();

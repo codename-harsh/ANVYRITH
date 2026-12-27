@@ -82,7 +82,8 @@ try {
   await page.getByRole("button", { name: "Search the sample" }).click();
   await page.locator(".lab-reader mark", { hasText: "Secchi disk" }).waitFor();
   await page.locator("#main-content input[type=file]").setInputFiles(sample);
-  await page.waitForURL(/\/chat\?doc=/);
+  await page.waitForURL(/\/read\?doc=/);
+  await page.getByRole("region", { name: "Document" }).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
   console.log("demo and upload");

@@ -413,16 +413,6 @@ export default function Studio({ paper, initial, start, exit, launch }: Props) {
       live = false;
     };
   }, [linkedIds]);
-  useEffect(() => {
-    if (!source) return;
-    const u = new URL(location.href);
-    if (u.searchParams.get("start") === "1") {
-      u.searchParams.delete("start");
-      history.replaceState(history.state, "", u);
-      if (matchMedia("(min-width: 901px)").matches)
-        composer.current?.focus({ preventScroll: true });
-    }
-  }, [source]);
   const papers = [paper, ...docs.filter((d) => ids.includes(d.id))];
   const pins = [
     ...(book.evidence || []),

@@ -40,7 +40,13 @@ export function useStartPDF(pdfOnly = true) {
       await refresh();
       signal.throwIfAborted();
       if (mounted.current)
-        shatter("/chat?doc=" + encodeURIComponent(id) + "&start=1");
+        shatter(
+          // Tables are for the Studio's statistics, and the shared index keeps
+          // no file here to read.
+          (ai || /\.csv$/i.test(file.name) ? "/chat" : "/read") +
+            "?doc=" +
+            encodeURIComponent(id),
+        );
     } catch (e) {
       error(
         e instanceof Error
