@@ -67,14 +67,17 @@ export function Resume() {
         {last.question && <p dir="auto">{last.question}</p>}
       </div>
       <a
-        className="chip"
+        className="return-studio"
         href={
           "/chat?doc=" +
           encodeURIComponent(doc.id) +
           (last.entry ? "&entry=" + encodeURIComponent(last.entry) : "")
         }
       >
-        Resume <ArrowUpRight size={15} />
+        Studio
+      </a>
+      <a className="chip" href={"/read?doc=" + encodeURIComponent(doc.id)}>
+        Read <ArrowUpRight size={15} />
       </a>
     </section>
   );

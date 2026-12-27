@@ -1233,6 +1233,14 @@ export default function Studio({ paper, initial, start, exit, launch }: Props) {
         >
           ⛶
         </button>
+        <a
+          className="chip"
+          href={"/read?doc=" + encodeURIComponent(paper.id)}
+          title="Read full screen with support beside the page"
+        >
+          <BookOpen />
+          Read
+        </a>
         <button className="chip" onClick={() => toggle(true)} disabled={busy}>
           <FolderOpen />
           {shared} source{shared > 1 ? "s" : ""}

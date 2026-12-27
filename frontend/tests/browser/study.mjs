@@ -145,7 +145,7 @@ try {
     await page.getByText("All caught up").waitFor();
     console.log("review pass");
     await go("/docs");
-    await page.locator(".return-row a").click();
+    await page.locator(".return-row a", { hasText: "Studio" }).click();
     await page.locator(".answer .cite").last().waitFor();
     await b("Notes").click();
     assert.equal(

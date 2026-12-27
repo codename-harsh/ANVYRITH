@@ -266,6 +266,65 @@ html .scene.workspace.workspace.scene .composer .send {
   }
 }
 
+/* Marks look the same here and in reading mode: saved is yellow, the line
+   behind a citation is orange. */
+html .scene.workspace.workspace.scene .studio .paper mark {
+  background: #ffe97a;
+  color: #1d1a16;
+}
+html .scene.workspace.workspace.scene .studio .paper .quote-match {
+  background: #ffc98a;
+  color: #1d1a16;
+  box-shadow: none;
+}
+
+/* Ways into reading mode */
+html .scene.workspace.workspace.scene .read-doc {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+html .scene.workspace.workspace.scene .read-doc:hover {
+  border-color: #ffe02e;
+  background: #ffe02e;
+  color: #1d1a16;
+}
+html .scene.workspace.workspace.scene .book-shelf .read-doc {
+  position: absolute;
+  top: 24px;
+  right: 18px;
+}
+html
+  .scene.workspace.workspace.scene
+  .row:has(.read-doc)
+  .doc
+  > svg {
+  display: none;
+}
+.workspace .return-row .return-studio {
+  flex: none;
+  padding: 12px 4px;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* One pane at a time on phones, so there is nothing to divide. */
+@media (max-width: 850px) {
+  .scene.workspace .studio .divider-av {
+    display: none;
+  }
+}
+
 /* Glass-break transition out of the landing page (components/shatter.tsx). */
 .shatter {
   position: fixed;

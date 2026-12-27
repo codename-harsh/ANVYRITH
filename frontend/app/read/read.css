@@ -1,0 +1,686 @@
+/* Reading mode. The page is the brightest thing on screen, everything else
+   stays quiet, and nothing moves on its own. */
+.room {
+  --desk: #ddd5c6;
+  --layer: #f8f3e9;
+  --fg: #1d1a16;
+  --muted: #5d564b;
+  --line: #1d1a1626;
+  --wash: #1d1a160d;
+  --lav: #6b5500;
+  --mark: rgb(255 214 0 / 0.42);
+  --hit: rgb(255 140 0 / 0.42);
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  background: var(--desk);
+  color: var(--fg);
+  font:
+    400 15px/1.55 "Geist Variable",
+    "Nirmala UI",
+    sans-serif;
+}
+.room[data-tone="sepia"] {
+  --desk: #cdbd9c;
+  --layer: #f3e7cd;
+  --fg: #33281a;
+  --muted: #65553c;
+}
+.room[data-tone="dark"] {
+  --desk: #0b0a09;
+  --layer: #161412;
+  --fg: #e9e2d4;
+  --muted: #a8a196;
+  --line: #f4eee226;
+  --wash: #f4eee212;
+  --lav: #ffe02e;
+  --mark: rgb(255 214 0 / 0.34);
+  --hit: rgb(255 150 30 / 0.45);
+}
+.room :is(button, select, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+.room button:enabled {
+  cursor: pointer;
+}
+.room button:disabled {
+  opacity: 0.4;
+}
+.room :is(button, a, select, input, textarea, .room-scroll):focus-visible {
+  outline: 2px solid var(--lav);
+  outline-offset: 2px;
+}
+.room .room-scroll:focus-visible {
+  outline-offset: -2px;
+}
+.room-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+}
+.room :is(.room-icon, .room-days):hover:not(:disabled) {
+  background: var(--wash);
+}
+.room-empty {
+  display: grid;
+  grid-template: none;
+  place-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+.room-empty h1 {
+  font:
+    400 40px/1.1 "Anton",
+    Impact,
+    sans-serif;
+}
+.room-empty a {
+  justify-self: center;
+  margin-top: 8px;
+  padding: 11px 18px;
+  border-radius: 4px;
+  background: #ffe02e;
+  color: #1d1a16;
+}
+
+/* Bar */
+.room-bar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 0 10px 0 6px;
+  background: var(--layer);
+  border-bottom: 1px solid var(--line);
+}
+.room .room-bar h1 {
+  overflow: hidden;
+  margin: 0;
+  color: inherit;
+  font:
+    500 14px/1.4 "Geist Variable",
+    "Nirmala UI",
+    sans-serif;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-pages,
+.room-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.room-end {
+  justify-content: flex-end;
+}
+.room-pages span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.room-pages select {
+  min-height: 36px;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.room-pages option {
+  background: var(--layer);
+  color: var(--fg);
+}
+.room-days {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.room-help {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-weight: 500;
+}
+.room-help[aria-expanded="true"] {
+  background: var(--wash);
+}
+
+/* Display menu */
+.room-look {
+  position: fixed;
+  inset: 58px 10px auto auto;
+  width: min(330px, calc(100vw - 20px));
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--layer);
+  color: var(--fg);
+  box-shadow: 0 8px 30px #0003;
+}
+.room-look fieldset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.room-look legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.room-look fieldset button {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 14px;
+}
+.room-look button[aria-pressed="true"] {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--layer);
+}
+.room-look output {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.room-look a,
+.room-foot a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Pages */
+.room-scroll {
+  position: relative;
+  grid-area: 2 / 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.room-scroll[data-view="page"] {
+  overflow-anchor: none;
+}
+.room-opening {
+  position: absolute;
+  inset: 40% 0 auto;
+  text-align: center;
+}
+.room-column {
+  margin: 0 auto;
+}
+.sheet {
+  position: relative;
+  margin-bottom: 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px #0002;
+}
+.sheet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.room[data-tone="sepia"] .sheet {
+  background: #f6ead0;
+}
+.room[data-tone="sepia"] .sheet canvas {
+  mix-blend-mode: multiply;
+}
+/* Marks tint the paper under the ink instead of covering it. */
+.room:not([data-tone="dark"]) .sheet-text {
+  mix-blend-mode: multiply;
+}
+.room[data-tone="dark"] .sheet {
+  background: #171513;
+}
+.room[data-tone="dark"] .sheet canvas {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+.sheet-note {
+  position: absolute;
+  inset: 40% 24px auto;
+  color: #1d1a16;
+  text-align: center;
+}
+
+/* Selectable text over the drawn page. The sizing variables are the contract
+   of pdf.js's TextLayer (web/pdf_viewer.css, Apache-2.0). */
+.sheet-text {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+.sheet-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.sheet-text > :not(.markedContent, .sheet-end),
+.sheet-text .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.sheet-text .markedContent {
+  display: contents;
+}
+.sheet-end {
+  position: absolute;
+  inset: 100% 0 0;
+  cursor: default;
+  user-select: none;
+}
+.sheet-text[data-selecting] .sheet-end {
+  top: 0;
+}
+.sheet-text ::selection {
+  background: rgb(60 120 255 / 0.28);
+  color: transparent;
+}
+.sheet-text br::selection {
+  background: transparent;
+}
+::highlight(av-saved) {
+  background-color: var(--mark, rgb(255 214 0 / 0.42));
+}
+::highlight(av-found) {
+  background-color: var(--hit, rgb(255 140 0 / 0.42));
+}
+
+/* Text only */
+.room-scroll[data-view="text"] .room-column {
+  max-width: 700px;
+  padding: 28px 22px 60px;
+}
+.sheet-flow {
+  margin-bottom: 26px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+  font-size: calc(18px * var(--reading, 1));
+  line-height: 1.75;
+}
+.sheet-flow small {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sheet-flow p {
+  margin-bottom: 0.9em;
+  overflow-wrap: anywhere;
+}
+.sheet-flow .sheet-empty {
+  color: var(--muted);
+}
+
+/* Selection actions */
+.room-pick {
+  position: fixed;
+  z-index: 5;
+  top: min(calc(var(--y) + 10px), calc(100dvh - 60px));
+  left: clamp(160px, var(--x), calc(100vw - 160px));
+  display: flex;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: #1d1a16;
+  color: #f8f3e9;
+  box-shadow: 0 4px 18px #0005;
+}
+.room[data-tone="dark"] .room-pick {
+  background: #f1eadb;
+  color: #1d1a16;
+}
+.room-pick button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 13px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.room-pick button + button {
+  border-left: 1px solid #8886;
+}
+/* Phones show their own menu next to the text, so ours stays at the bottom. */
+@media (pointer: coarse) {
+  .room-pick {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 50%;
+  }
+}
+
+/* Support */
+.room-side {
+  grid-area: 2 / 2;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  min-height: 0;
+  background: var(--layer);
+  border-left: 1px solid var(--line);
+}
+.room-side > header {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.room .room-side nav {
+  display: flex;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.room-side nav button {
+  min-height: 42px;
+  padding: 0 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.room-side nav button[aria-current] {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+.room-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.room-hint {
+  color: var(--muted);
+}
+.room-turn {
+  margin-bottom: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.room .answer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--fg);
+}
+.room .answer h2 {
+  margin: 0 0 6px;
+  font:
+    600 15px/1.45 "Geist Variable",
+    "Nirmala UI",
+    sans-serif;
+  letter-spacing: 0;
+}
+.room .answer :is(div, p, small, h3) {
+  color: inherit;
+}
+.room .answer > div {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.room .answer .cite {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: #ffe02e;
+  color: #1d1a16;
+  font-size: 12px;
+}
+/* Citations already jump to the line on the page beside this. */
+.room .answer :is(h3, details) {
+  display: none;
+}
+.room :is(.room-wait, .room-card) {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.room :is(.room-wait, .room-card) p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+.room :is(.room-wait, .room-card) div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.room :is(.room-wait, .room-card, .room-quick) button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 14px;
+}
+.room :is(.room-wait, .room-card) .room-main {
+  border-color: #ffe02e;
+  background: #ffe02e;
+  color: #1d1a16;
+}
+.room-card small {
+  color: var(--muted);
+}
+.room .room-card p {
+  font-size: 17px;
+}
+.room-ask {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.room-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.room-pin {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 6px 8px 10px;
+  border-left: 3px solid #ffe02e;
+  background: var(--wash);
+  font-size: 13px;
+}
+.room-pin q {
+  flex: 1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.room-pin button {
+  padding: 6px;
+}
+.room-ask form {
+  display: flex;
+  align-items: end;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+}
+.room-ask form:focus-within {
+  border-color: var(--lav);
+}
+.room-ask textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  /* Below 16px, iPhones zoom the whole page on focus. */
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+.room .room-ask textarea:focus-visible {
+  outline: none;
+}
+.room-ask textarea::placeholder,
+.room-saved input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.room-ask form button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 6px;
+  border-radius: 4px;
+  background: #ffe02e;
+  color: #1d1a16;
+}
+.room-foot {
+  display: flex;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.room .room-foot label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.room .room-foot input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--lav);
+}
+.room-saved {
+  list-style: none;
+}
+.room-saved li {
+  margin-bottom: 18px;
+}
+.room-quote {
+  display: block;
+  width: 100%;
+  padding-left: 10px;
+  border-left: 3px solid #ffd600;
+  text-align: left;
+}
+.room-quote small {
+  display: block;
+  color: var(--muted);
+}
+.room-saved li > div {
+  display: flex;
+  align-items: center;
+  padding-left: 13px;
+}
+.room-saved input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+}
+.room-plan label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.room-plan input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  background: none;
+  color-scheme: light;
+}
+.room[data-tone="dark"] .room-plan input {
+  color-scheme: dark;
+}
+.room-plan strong {
+  display: block;
+  font:
+    400 34px/1.2 "Anton",
+    Impact,
+    sans-serif;
+}
+
+/* Phones and portrait tablets: the page keeps its width and stays visible
+   above the panel. */
+@media (max-width: 900px) {
+  .room {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .room-side {
+    grid-area: 3 / 1;
+    width: auto;
+    height: min(56dvh, 500px);
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .room-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-right: 6px;
+  }
+  .room-bar h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .room-pages {
+    justify-content: flex-start;
+  }
+  .room-days {
+    display: none;
+  }
+  .room-side > header {
+    padding-top: 0;
+  }
+}

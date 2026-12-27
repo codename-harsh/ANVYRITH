@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  BookOpen,
   FileText,
   Plus,
   Trash2,
@@ -204,6 +205,15 @@ export default function Docs() {
                 </Link>
               ) : (
                 <div className="doc">{info}</div>
+              )}
+              {ready && !ai && (
+                <Link
+                  className="read-doc"
+                  href={"/read?doc=" + d.id}
+                  aria-label={"Read " + d.filename}
+                >
+                  <BookOpen size={16} /> Read
+                </Link>
               )}
               <button
                 className="icon remove-file"

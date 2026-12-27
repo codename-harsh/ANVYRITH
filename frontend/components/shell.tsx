@@ -273,6 +273,16 @@ function Content({ children }: { children: React.ReactNode }) {
     ["/discover", "Discover"],
     ["/history", "History"],
   ] as const;
+  // Reading gets the whole screen: no header, footer, trail or motion.
+  if (path === "/read")
+    return (
+      <div className="scene" data-motion="off">
+        <main id="main-content" tabIndex={-1}>
+          {children}
+        </main>
+        <Toaster position="bottom-center" richColors />
+      </div>
+    );
   return (
     <div
       className={path === "/" ? "scene showcase" : "scene workspace"}

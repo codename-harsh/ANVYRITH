@@ -19,7 +19,7 @@ export function expand(text: string, n: number) {
 export function nearest(text: string, needle: string, near: number) {
   let best = -1;
   if (!needle) return best;
-  for (let at = text.indexOf(needle); at >= 0; ) {
+  for (let at = text.indexOf(needle); at >= 0;) {
     if (best < 0 || Math.abs(at - near) < Math.abs(best - near)) best = at;
     at = text.indexOf(needle, at + 1);
   }

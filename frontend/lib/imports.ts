@@ -84,12 +84,15 @@ export async function office(bytes: ArrayBuffer, slides: boolean) {
   }
   return rows;
 }
-export async function loadPDF(bytes: ArrayBuffer) {
-  const pdfjs = (await import(
+export async function pdfjs() {
+  const lib = (await import(
     /* webpackIgnore: true */ "/ocr/pdf.min.mjs" as string
   )) as typeof import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.min.mjs";
-  return pdfjs.getDocument({
+  lib.GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.min.mjs";
+  return lib;
+}
+export async function loadPDF(bytes: ArrayBuffer) {
+  return (await pdfjs()).getDocument({
     data: bytes,
     isEvalSupported: false,
     maxImageSize: 25000000,

@@ -34,7 +34,9 @@ test("repeated text resolves to the copy that was selected", () => {
 });
 
 test("Hindi text keeps its marks, and unknown text finds nothing", () => {
-  const hindi = [{ page: 1, chunk_id: "h", text_snippet: "झील का पानी साफ़ है।" }];
+  const hindi = [
+    { page: 1, chunk_id: "h", text_snippet: "झील का पानी साफ़ है।" },
+  ];
   assert.equal(locate(hindi, "पानी\nसाफ़")[0].quote, "पानी साफ़");
   assert.deepEqual(locate(rows, "volcano"), []);
   assert.deepEqual(locate(rows, "  "), []);
