@@ -186,7 +186,10 @@ try {
     await button("Highlights 1").click();
     const note = side.getByPlaceholder("Add a note");
     await note.fill("Powerhouse question");
-    await note.blur();
+    // Closing the panel with the keyboard must not lose a note being typed.
+    await page.keyboard.press("Escape");
+    await side.waitFor({ state: "hidden" });
+    await button("Ask").last().click();
 
     // Exam plan.
     await button("Exam plan").click();
@@ -208,6 +211,17 @@ try {
     await page.waitForFunction(
       () => CSS.highlights.get("av-saved")?.size === 1,
     );
+    // The bar's parts stay clear of each other in a narrow window.
+    for (const width of [1366, 845, 676]) {
+      await page.setViewportSize({ width, height: 768 });
+      const gap = await page.evaluate(
+        () =>
+          document.querySelector(".room-days").getBoundingClientRect().left -
+          document.querySelector(".room-pages").getBoundingClientRect().right,
+      );
+      assert.ok(gap >= 0, "bar overlap at " + width + ": " + gap);
+    }
+    await page.setViewportSize({ width: 1366, height: 768 });
     await button("7 days to exam").click();
     await button("Highlights 1").click();
     assert.equal(await note.inputValue(), "Powerhouse question");
