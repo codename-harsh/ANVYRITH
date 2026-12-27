@@ -20,3 +20,17 @@
 - **Choice:** Check the WebGL renderer name before building the scene and show rendered stills instead. The same stills serve "Stop motion" and the headers of the working pages.
 - **Rejected:** `failIfMajorPerformanceCaveat`. Headless Chromium still returned a software context with it set.
 - **Cost:** Changing the scene means rendering the 12 stills again.
+
+## Glass break as a page change, not decoration (December 2026)
+
+- **Context:** Leaving the landing page for the workspace should feel like one action.
+- **Choice:** A 2D canvas draws the crack and the falling pieces over the page while the next one loads. It is skipped when motion is paused or reduced.
+- **Rejected:** The browser's View Transitions API, which cannot break a page into pieces, and effects inside the workspace, which would interrupt reading.
+- **Cost:** Leaving the landing page takes about a second longer than a plain link.
+
+## Reading mode is its own page (December 2026)
+
+- **Context:** Students revising from a PDF need the page itself, with help that waits until asked. The Studio shows one page at a time beside its tools, and text could not be selected on the PDF.
+- **Choice:** `/read` shows continuous pages with pdf.js's text layer. Only pages near the reader are drawn, so a 400-page file keeps about four canvases. Selections and saved marks are matched to the indexed passages by ignoring whitespace (`frontend/lib/locate.ts`). It writes the same notebook, history and review schedule as the Studio.
+- **Rejected:** Another mode inside the Studio, a 2,400-line component that every reader would then download. Storing marks as page coordinates was rejected because they would not work in the text view or as citations.
+- **Cost:** The question flow in `frontend/lib/ask.ts` repeats a small part of the Studio's. Marks need the CSS Custom Highlight API; older browsers save them but do not paint them. Scanned pages have no selectable text.
