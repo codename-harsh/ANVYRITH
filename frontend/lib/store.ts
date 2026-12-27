@@ -17,11 +17,18 @@ export function scope(id: string) {
 }
 export const workspaceSignal = () => session.signal;
 export const identity = () => owner || "guest";
-export async function request(k: string, method = "GET", body?: BodyInit) {
+export async function request(
+  k: string,
+  method = "GET",
+  body?: BodyInit,
+  // Lets a small write finish while the page is closing.
+  keepalive = false,
+) {
   const start = session;
   const r = await fetch("/api/workspace?k=" + encodeURIComponent(k), {
     method,
     body,
+    keepalive,
     headers: { "x-workspace": owner },
     cache: "no-store",
     redirect: "error",

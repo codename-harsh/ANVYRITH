@@ -20,7 +20,7 @@ async function handle(r: NextRequest) {
     const a = await account();
     if (!a || a.id !== r.headers.get("x-workspace")) return reject(403);
     let key = r.nextUrl.searchParams.get("k") || "";
-    if ((key === "list" || key === "models") && r.method !== "GET")
+    if (["list", "models", "places"].includes(key) && r.method !== "GET")
       return reject(405);
     const result = (v: unknown) =>
       Response.json(v, { headers: { "Cache-Control": "private, no-store" } });
@@ -39,6 +39,16 @@ async function handle(r: NextRequest) {
       if (error) throw Error();
       return result(data.map((row) => row.payload));
     }
+    if (key === "places") {
+      const { data, error } = await table
+        .select("name,payload")
+        .eq("owner", a.id)
+        .like("name", "place:%");
+      if (error) throw Error();
+      return result(
+        Object.fromEntries(data.map((row) => [row.name.slice(6), row.payload])),
+      );
+    }
     // Keep one history per owner, including requests from tabs opened before deployment.
     if (key === previousHistoryKey || key === historyKey) {
       const { data, error } = await table
@@ -49,7 +59,7 @@ async function handle(r: NextRequest) {
       if (error) throw Error();
       key = data ? previousHistoryKey : historyKey;
     } else if (
-      !/^(?:doc:[a-f0-9]{64}|file:[a-f0-9]{64}-[0-9]{1,2}|anvyrith:[a-f0-9]{64}|editor:[a-f0-9]{64}|anvyrith-reading|anvyrith-alerts|prefs)$/.test(
+      !/^(?:doc:[a-f0-9]{64}|file:[a-f0-9]{64}-[0-9]{1,2}|anvyrith:[a-f0-9]{64}|editor:[a-f0-9]{64}|place:[a-f0-9]{64}|anvyrith-reading|anvyrith-alerts|prefs)$/.test(
         key,
       )
     )
