@@ -37,6 +37,10 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1366, height: 768 },
   });
+  // This covers on-device answers, also where guest AI is switched on.
+  await context.addInitScript(() =>
+    localStorage.setItem("anvyrith-mode", "local"),
+  );
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   const errors = [];
