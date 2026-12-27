@@ -122,7 +122,7 @@ export function Reader({
             const scale = temp.width / p.getViewport({ scale: 1 }).width;
             const viewport = p.getViewport({ scale });
             let offset = 0;
-            ctx.fillStyle = "rgba(16,206,169,.32)";
+            ctx.fillStyle = "rgba(255,140,0,.42)";
             for (const line of lines) {
               const length = normalize(line.str).length;
               const from = Math.max(start - offset, 0),
