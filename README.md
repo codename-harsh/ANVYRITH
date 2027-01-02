@@ -211,7 +211,7 @@ The paper in `docs/paper.md` deliberately does not invent scores. Populate its r
 make test
 ```
 
-The ingestion stage includes unit coverage for page boundaries, token limits, and chunk ID scoping. CI additionally builds the frontend and Docker images.
+This runs the same checks as CI: the Python tests, then the frontend tests, lint and production build. On `main`, CI also builds and publishes the Docker images.
 
 ## Production readiness and deployment
 
@@ -222,7 +222,7 @@ Before an external production launch, use managed PostgreSQL, Redis and Qdrant, 
 The deployment workflow is designed around:
 
 1. Python tests.
-2. Frontend production build.
+2. Frontend tests, lint and production build.
 3. Docker image builds.
 4. GHCR publication.
 5. A configurable hosted-platform deployment hook.

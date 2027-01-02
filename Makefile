@@ -6,7 +6,7 @@ dev:
 
 test:
 	cd backend && poetry run pytest
-	cd frontend && npm install && npm run build
+	cd frontend && npm ci && npm test && npm run lint && npm run build
 
 deploy:
 	git push origin main
@@ -16,3 +16,4 @@ eval:
 
 lint:
 	cd backend && poetry run python -m compileall app
+	cd frontend && npm run lint
